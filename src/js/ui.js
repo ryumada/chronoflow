@@ -27,8 +27,17 @@ export function renderOdooBadge(task) {
 }
 
 export function renderOdooMenuItem(task) {
-    if (!getServerFingerprint()) return '';
-    return `<button onclick="openOdooPicker('${escapeJsArg(task.id)}')" class="task-menu-item">
+    const fingerprint = getServerFingerprint();
+    if (!fingerprint) return '';
+
+    const linked = task.odoo?.taskId && task.odoo.server === fingerprint;
+    const edit = linked
+        ? `<button onclick="openOdooEditor('${escapeJsArg(task.odoo.taskId)}')" class="task-menu-item">
+                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"></rect><path d="M8 12h8M8 8h8M8 16h5"></path></svg>
+                            Edit Odoo task
+                        </button>`
+        : '';
+    return `${edit}<button onclick="openOdooPicker('${escapeJsArg(task.id)}')" class="task-menu-item">
                             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg>
                             Link Odoo task
                         </button>`;

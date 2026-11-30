@@ -41,8 +41,12 @@ export function formatMinutes(minutes) {
     return `${Math.floor(minutes / 60)}:${String(minutes % 60).padStart(2, '0')}`;
 }
 
+function showConnectedButtons() {
+    for (const id of ['odooSyncBtn', 'odooBoardBtn']) $(id)?.classList.toggle('hidden', !getOdooConfig());
+}
+
 function refreshViews() {
-    $('odooSyncBtn')?.classList.toggle('hidden', !getOdooConfig());
+    showConnectedButtons();
     renderTasks();
     renderHistory(activeView());
 }
@@ -474,5 +478,5 @@ export function initOdooUI() {
     on('cancelOdooSyncBtn', 'click', closeOdooSync);
     onBackdrop('odooSyncModal', closeOdooSync);
 
-    $('odooSyncBtn')?.classList.toggle('hidden', !getOdooConfig());
+    showConnectedButtons();
 }

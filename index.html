@@ -30,6 +30,14 @@
                         <circle cx="12" cy="12" r="4"></circle>
                     </svg>
                 </button>
+                <button id="odooBoardBtn" class="btn btn-icon hidden" title="Odoo task board">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                        stroke-linecap="round" stroke-linejoin="round">
+                        <rect x="3" y="3" width="5" height="18" rx="1"></rect>
+                        <rect x="10" y="3" width="5" height="12" rx="1"></rect>
+                        <rect x="17" y="3" width="4" height="15" rx="1"></rect>
+                    </svg>
+                </button>
                 <button id="settingsBtn" class="btn btn-icon" title="Settings">
                     <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                         <circle cx="12" cy="12" r="3"></circle>
@@ -547,6 +555,38 @@
         </div>
     </div>
 
+    <!-- Odoo Task Board -->
+    <div id="odooBoardModal" class="modal-overlay hidden">
+        <div class="modal odoo-board-modal">
+            <div class="modal-header odoo-board-header">
+                <h3>Odoo Board</h3>
+                <div class="odoo-board-tools">
+                    <select id="odooBoardProject" class="input-sm" aria-label="Project"></select>
+                    <label class="odoo-check">
+                        <input type="checkbox" id="odooBoardMine" checked>
+                        <span>My tasks</span>
+                    </label>
+                    <button type="button" id="odooBoardRefreshBtn" class="btn btn-outline btn-sm">Refresh</button>
+                </div>
+                <button id="closeOdooBoardBtn" class="btn btn-icon btn-sm" title="Close">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <line x1="18" y1="6" x2="6" y2="18"></line>
+                        <line x1="6" y1="6" x2="18" y2="18"></line>
+                    </svg>
+                </button>
+            </div>
+            <p id="odooBoardNotice" class="odoo-note" role="status"></p>
+            <div id="odooBoardColumns" class="odoo-board-columns"></div>
+            <div id="odooBoardPending" class="odoo-sync-footer hidden">
+                <span id="odooBoardPendingText" class="odoo-subtitle" role="status"></span>
+                <div class="odoo-card-actions">
+                    <button type="button" id="odooBoardDiscardBtn" class="btn btn-outline">Discard</button>
+                    <button type="button" id="odooBoardSaveBtn" class="btn btn-primary">Save</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
     <!-- Odoo Sync Review Modal -->
     <div id="odooSyncModal" class="modal-overlay hidden">
         <div class="modal odoo-sync-modal">
@@ -602,6 +642,68 @@
                     <p id="odooCreateError" class="odoo-status is-error" role="alert"></p>
                 </div>
                 <button type="button" id="odooPickerUnlinkBtn" class="btn btn-outline btn-sm hidden">Unlink current task</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Odoo Task Edit Window (last of the Odoo windows so it stacks on top) -->
+    <div id="odooEditorModal" class="modal-overlay hidden">
+        <div class="modal odoo-editor-modal">
+            <div class="modal-header">
+                <h3>Edit Odoo task</h3>
+                <button id="closeOdooEditorBtn" class="btn btn-icon btn-sm" title="Close">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <line x1="18" y1="6" x2="6" y2="18"></line>
+                        <line x1="6" y1="6" x2="18" y2="18"></line>
+                    </svg>
+                </button>
+            </div>
+            <div class="modal-body">
+                <div id="odooEditorForm" class="odoo-editor-form hidden">
+                    <label class="odoo-field">
+                        <span>Name</span>
+                        <input type="text" id="odooEditName" class="input-sm" autocomplete="off">
+                    </label>
+                    <div class="odoo-field">
+                        <span>Stage</span>
+                        <div id="odooEditStages" class="odoo-flow"></div>
+                    </div>
+                    <div class="odoo-field-row">
+                        <label class="odoo-field">
+                            <span>Deadline</span>
+                            <input type="date" id="odooEditDeadline" class="input-sm">
+                        </label>
+                        <label class="odoo-field">
+                            <span>Sequence (lower first, within the same priority)</span>
+                            <input type="number" id="odooEditSequence" class="input-sm" step="1">
+                        </label>
+                    </div>
+                    <div class="odoo-field-row">
+                        <div class="odoo-field">
+                            <span>Tags</span>
+                            <input type="search" id="odooEditTagFilter" class="input-sm" placeholder="Filter tags" aria-label="Filter tags">
+                            <div id="odooEditTags" class="odoo-checklist"></div>
+                        </div>
+                        <div class="odoo-field">
+                            <span>Assignees</span>
+                            <input type="search" id="odooEditUserFilter" class="input-sm" placeholder="Filter users" aria-label="Filter users">
+                            <div id="odooEditUsers" class="odoo-checklist"></div>
+                        </div>
+                    </div>
+                    <div class="odoo-field">
+                        <span>Description (read-only)</span>
+                        <div id="odooEditDescription" class="odoo-description"></div>
+                        <a id="odooEditOpenLink" class="odoo-link" href="#" target="_blank" rel="noopener noreferrer">Open in Odoo</a>
+                    </div>
+                </div>
+                <p id="odooEditError" class="odoo-status is-error" role="alert"></p>
+            </div>
+            <div class="odoo-sync-footer">
+                <span></span>
+                <div class="odoo-card-actions">
+                    <button type="button" id="odooEditCancelBtn" class="btn btn-outline">Cancel</button>
+                    <button type="button" id="odooEditSaveBtn" class="btn btn-primary">Save</button>
+                </div>
             </div>
         </div>
     </div>

@@ -39,26 +39,26 @@ File: `src/js/odooBoardData.js` (new)
 
 File: `index.html`
 
-- [ ] **2.1** Header button (hidden until connected), board overlay (project select, "My tasks", columns, pending-changes bar), editor modal.
-- [ ] **2.2** Preserve the 5-line file signature.
+- [x] **2.1** Header button (hidden until connected), board overlay (project select, "My tasks", columns, pending-changes bar), editor modal.
+- [x] **2.2** Preserve the 5-line file signature.
 
 File: `src/js/odooBoard.js` (new)
 
-- [ ] **2.3** Add the 5-line file signature. Build all DOM with `createElement` and `textContent`.
-- [ ] **2.4** Load board; remember project; ignore stale responses; collapse folded stages; 200-task notice.
-- [ ] **2.5** Drag and drop creates pending moves; Save and Discard; confirm before closing with pending changes; block double Save.
-- [ ] **2.6** Editor per plan §2.4: stage flow, date input, filterable tag and assignee lists, sequence input, read-only description with "Open in Odoo" link (`rel="noopener"`).
-- [ ] **2.7** After a rename, update the link label on ChronoFlow tasks with that Odoo task id and server.
+- [x] **2.3** Add the 5-line file signature. Build all DOM with `createElement` and `textContent`.
+- [x] **2.4** Load board; remember project; ignore stale responses; collapse folded stages; 200-task notice.
+- [x] **2.5** Drag and drop creates pending moves; Save and Discard; confirm before closing with pending changes; block double Save.
+- [x] **2.6** Editor per plan §2.4: stage flow, date input, filterable tag and assignee lists, sequence input, read-only description with "Open in Odoo" link (`rel="noopener"`).
+- [x] **2.7** After a rename, update the link label on ChronoFlow tasks with that Odoo task id and server.
 
 File: `src/js/ui.js`, `script.js`
 
-- [ ] **2.8** "Edit Odoo task" menu item on linked tasks (active and history).
-- [ ] **2.9** Init the board; Escape closes the editor, then the board.
+- [x] **2.8** "Edit Odoo task" menu item on linked tasks (active and history).
+- [x] **2.9** Init the board; Escape closes the editor, then the board.
 
 File: `src/css/style.css`
 
-- [ ] **2.10** Columns, cards, pending highlight, stage flow, overdue mark. Theme variables only.
-- [ ] **2.11** Tests in `tests/odooBoard.test.mjs`.
+- [x] **2.10** Columns, cards, pending highlight, stage flow, overdue mark. Theme variables only.
+- [x] **2.11** Tests in `tests/odooBoard.test.mjs`.
 
 ## Phase 3 — Docs
 

@@ -41,7 +41,9 @@ function assertInert(html) {
         const stub = (...args) => calls.push(args);
         const alert = () => assert.fail(`injected code ran from: ${code}`);
         new Function(...names, 'alert', 'event', code).call({ value: 'low' }, ...names.map(() => stub), alert, {});
-        assert.ok(calls[0].includes(ID), `handler lost the original id: ${code}`);
+        // The editor opens by Odoo task id, every other handler by ChronoFlow id.
+        const expected = code.startsWith('openOdooEditor(') ? '2' : ID;
+        assert.ok(calls[0].includes(expected), `handler lost the original id: ${code}`);
     }
 }
 

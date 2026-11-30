@@ -1,7 +1,7 @@
 /**
  * @file script.js
  * @description Main entry point for ChronoFlow
- * @requires state, ui, theme, persistence, tasks, audio, history, journal, utils, sync, odooUI
+ * @requires state, ui, theme, persistence, tasks, audio, history, journal, utils, sync, odooUI, odooBoard
  */
 import { state } from './src/js/state.js';
 import { loadData, saveData } from './src/js/persistence.js';
@@ -24,6 +24,7 @@ import {
     setClientId as setGoogleClientId
 } from './src/js/sync.js';
 import { initOdooUI, fillOdooSettings, closeOdooPicker, closeOdooSync } from './src/js/odooUI.js';
+import { initOdooBoard, handleOdooBoardEscape, isOdooBoardOpen } from './src/js/odooBoard.js';
 
 function init() {
     loadData();
@@ -637,6 +638,7 @@ document.addEventListener('DOMContentLoaded', () => {
             closeManualTimeModal();
             closeOdooPicker();
             closeOdooSync();
+            handleOdooBoardEscape();
             if (cleanupModal && !cleanupModal.classList.contains('hidden')) cleanupModal.classList.add('hidden');
         }
 
@@ -644,7 +646,8 @@ document.addEventListener('DOMContentLoaded', () => {
             openShortcutsModal();
         }
 
-        if (e.code === 'Space') {
+        // Space must keep working on the board's own buttons, not pause the timer.
+        if (e.code === 'Space' && !isOdooBoardOpen()) {
             e.preventDefault();
             if (state.activeTaskId) {
                 const globalActionBtn = document.getElementById('globalActionBtn');
@@ -659,6 +662,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     updateGoogleSyncUI(getSavedUser(), getCloudMeta());
     initOdooUI();
+    initOdooBoard();
     init();
 });
 
