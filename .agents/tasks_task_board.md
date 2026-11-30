@@ -64,8 +64,8 @@ File: `src/css/style.css`
 
 File: `README.md`
 
-- [ ] **3.1** Board usage, read-only description, conflict message, sequence and priority note, touch limitation.
-- [ ] **3.2** Preserve the frontmatter.
+- [x] **3.1** Board usage, read-only description, conflict message, sequence and priority note, touch limitation.
+- [x] **3.2** Preserve the frontmatter.
 
 ## Verification
 

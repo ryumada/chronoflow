@@ -6,7 +6,7 @@ context: Application Layer (vanilla JS); extends .agents/implementation_plan.md
 
 # Odoo Task Board — Implementation Plan
 
-Status: **awaiting approval**. No app code has been changed for this feature.
+Status: **implemented**. See [tasks_task_board.md](tasks_task_board.md).
 
 ## 1. Problem Summary / Objective
 

@@ -25,6 +25,7 @@ You can open the app by visiting this URL: [https://ryumada.github.io/chronoflow
 -   **🔊 Auditory Feedback**: Distinct sounds for actions, warnings, and errors. Includes a satisfying "tactile" click for UI interactions.
 -   **☁️ Google Drive Cloud Sync**: Back up and restore tasks and history directly to your private Google Drive (AppData folder). 100% private with no external servers.
 -   **🧾 Odoo Timesheet Sync**: Optionally push completed tasks to Odoo 16 timesheets, with a review step before anything is written.
+-   **📋 Odoo Task Board**: Move Odoo tasks between stages and edit their details without leaving ChronoFlow.
 -   **🎚️ Master Volume**: Adjustable global volume controls with persistent settings.
 -   **🔒 Privacy First**: All data is stored locally in your browser. Offline-capable with local font hosting.
 -   **🧹 Cleanup Tools**: Manage your data with granular deletion options.
@@ -107,7 +108,7 @@ ChronoFlow uses **Google Identity Services (GIS)** to securely store backups in 
 
 ## Odoo Timesheet Sync Setup
 
-ChronoFlow can push completed tasks to **Odoo 16** timesheets. It is a one-way push through Odoo's standard `/jsonrpc` endpoint, so no Odoo module is needed. Your Odoo user must be linked to an employee.
+ChronoFlow can push completed tasks to **Odoo 16** timesheets and manage Odoo tasks. It uses Odoo's standard `/jsonrpc` endpoint, so no Odoo module is needed. Timesheets are a one-way push, and your Odoo user must be linked to an employee to push them.
 
 ### 1. Create an Odoo API Key
 1. In Odoo, click your avatar and open **My Profile** (or **Preferences**).
@@ -163,6 +164,30 @@ How lines are built:
 - Deleting a task or history in ChronoFlow does **not** delete its Odoo timesheet lines.
 
 Badges: **Not linked**, **Linked** (nothing pushed yet), **Synced**, **Changed** (differs from what was pushed).
+
+### 5. Task Board
+Once connected, click the **Odoo task board** button in the header and choose a project. Columns are the project's stages in Odoo's order. **My tasks** (on by default) shows only tasks assigned to you.
+
+**Move tasks**
+- Drag a card to another column. Nothing is written yet: the card is highlighted until you click **Save** (or **Discard**).
+- Folded stages start collapsed. Click one to open it.
+- Dragging does not work on most touch screens. Change the stage in the edit window instead.
+
+**Edit a task**
+- Click a card, or choose **Edit Odoo task** in the menu of a linked ChronoFlow task.
+- You can change the name, stage, deadline, tags, assignees and sequence, then click **Save**. Only the fields you changed are written.
+- The description is **read-only** and shown as plain text, without images or formatting. Use **Open in Odoo** to edit it.
+- Renaming an Odoo task updates the link label in ChronoFlow. Your ChronoFlow title, which is the timesheet description, stays the same.
+- Only existing tags can be selected.
+- Odoo orders cards by priority first, so a lower sequence number only moves a task above others with the **same priority**.
+
+**If someone else changed the task**
+ChronoFlow does not overwrite a task that changed in Odoo after it was loaded. It tells you which one; click **Refresh** (board) or reopen the task (edit window). Odoo records changes only to the second, so a change made within the same second as the load is not detected.
+
+**Limits and permissions**
+- The board shows at most 200 tasks per project.
+- Editing tasks needs permission in Odoo (usually the **Project / User** group). Rules from your Odoo modules still apply, and their error messages are shown.
+- **Refresh** reloads the board from Odoo.
 
 ### Security Notes
 - The API key is stored **unencrypted** in your browser's `localStorage`. Any page served from the same origin (for example any `ryumada.github.io` project) can read it.
