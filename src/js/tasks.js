@@ -1,7 +1,7 @@
 /**
  * @file tasks.js
  * @description Core business logic for tasks
- * @requires state, audio, persistence, ui, history, utils
+ * @requires state, audio, persistence, ui, history, utils, odoo
  */
 import { state } from './state.js';
 import { sounds } from './audio.js';
@@ -9,6 +9,7 @@ import { saveData } from './persistence.js';
 import { renderTasks, updateGlobalUI, updateTaskDOM, closeErrorModal, closeConfirmModal } from './ui.js';
 import { renderHistory } from './history.js';
 import { getTaskDuration, formatTime } from './utils.js';
+import { getServerFingerprint } from './odoo.js';
 
 export function addTask(title, priority = 'medium') {
     if (!title.trim()) return;
@@ -190,6 +191,32 @@ export function changeTaskPriority(id, priority) {
     renderTasks();
 }
 
+const findAnyTask = (id) =>
+    state.tasks.find(t => t.id === id) || state.history.find(t => t.id === id);
+
+export function linkOdooTask(id, { projectId, taskId, label }) {
+    const task = findAnyTask(id);
+    const server = getServerFingerprint();
+    if (!task || !server) return false;
+
+    // Line IDs are only meaningful in the database that issued them.
+    const lines = task.odoo?.server === server ? task.odoo.lines || {} : {};
+    task.odoo = { server, projectId, taskId, label, lines };
+    saveData();
+    return true;
+}
+
+/** Drops the link but keeps line IDs, so relinking updates them instead of duplicating. */
+export function unlinkOdooTask(id) {
+    const task = findAnyTask(id);
+    if (!task?.odoo) return false;
+
+    const { server, lines } = task.odoo;
+    task.odoo = { server, lines };
+    saveData();
+    return true;
+}
+
 /**
  * Carves `chunkMs` milliseconds from the end of `timeLog` while preserving
  * an active running log if the task was running.
@@ -289,6 +316,11 @@ export function chunkTimeFromTask(sourceTaskId, newTitle, priority = 'medium', d
         journal: [],
         createdAt: new Date(nowMs).toISOString()
     };
+
+    if (task.odoo?.taskId) {
+        const { server, projectId, taskId, label } = task.odoo;
+        newTask.odoo = { server, projectId, taskId, label, lines: {} };
+    }
 
     state.tasks.unshift(newTask);
 

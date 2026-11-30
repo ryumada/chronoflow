@@ -275,3 +275,29 @@ test('createTasksReportString, generateTasksReport, and copyTasksToClipboard han
     }
     assert.ok(mockEnv.alerts.some(msg => msg.includes('Failed to copy tasks')));
 });
+
+test('linkOdooTask and unlinkOdooTask keep line IDs only within the same server', async () => {
+    const { linkOdooTask, unlinkOdooTask } = await import('../src/js/tasks.js');
+    const connectTo = db => localStorage.setItem('chrono_odoo_config', JSON.stringify({ url: 'https://erp', db }));
+    const lines = { '2026-11-30': { id: 5 } };
+    state.tasks = [];
+    state.history = [{ id: 'h1', title: 'Done', timeLog: [] }];
+    const task = state.history[0];
+
+    localStorage.removeItem('chrono_odoo_config');
+    assert.equal(linkOdooTask('h1', { projectId: 1, taskId: 10, label: 'P / T' }), false);
+
+    connectTo('prod');
+    assert.equal(linkOdooTask('h1', { projectId: 1, taskId: 10, label: 'P / T' }), true);
+    task.odoo.lines = lines;
+
+    unlinkOdooTask('h1');
+    assert.deepEqual(task.odoo, { server: 'https://erp|prod', lines });
+
+    linkOdooTask('h1', { projectId: 2, taskId: 20, label: 'Q / U' });
+    assert.deepEqual(task.odoo.lines, lines);
+
+    connectTo('other');
+    linkOdooTask('h1', { projectId: 2, taskId: 20, label: 'Q / U' });
+    assert.deepEqual(task.odoo.lines, {});
+});

@@ -13,6 +13,7 @@ const {
     getStartOfWeek,
     getEndOfWeek,
     getDateRange,
+    getVisibleHistory,
     changePeriod,
     renderHistory,
     renderAnalytics,
@@ -285,4 +286,27 @@ test('createReportString, generateReport, and copyReportToClipboard format repor
         console.error = origError;
     }
     assert.ok(mockEnv.alerts.some(m => m.includes('Failed to copy report')));
+});
+
+test('getVisibleHistory selects tasks by their last log for each view', () => {
+    const task = (id, ...dates) => ({
+        id,
+        title: id,
+        timeLog: dates.map(d => ({ start: d.toISOString(), end: d.toISOString() }))
+    });
+    state.history = [
+        task('today', new Date(2026, 10, 24, 10)),
+        task('twoDay', new Date(2026, 10, 23, 10), new Date(2026, 10, 24, 11)),
+        task('week', new Date(2026, 10, 26, 10)),
+        task('month', new Date(2026, 10, 2, 10)),
+        task('year', new Date(2026, 2, 2, 10)),
+        task('old', new Date(2025, 10, 24, 10)),
+        task('empty')
+    ];
+    const ids = view => getVisibleHistory(view, state.currentViewDate).map(t => t.id);
+
+    assert.deepEqual(ids('day'), ['today', 'twoDay']);
+    assert.deepEqual(ids('week'), ['today', 'twoDay', 'week']);
+    assert.deepEqual(ids('month'), ['today', 'twoDay', 'week', 'month']);
+    assert.deepEqual(ids('year'), ['today', 'twoDay', 'week', 'month', 'year']);
 });

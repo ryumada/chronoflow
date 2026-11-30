@@ -1,0 +1,144 @@
+/**
+ * @file odoo.js
+ * @description Odoo 16 JSON-RPC client (API key auth) and local connection storage
+ * @requires None
+ */
+
+const CONFIG_KEY = 'chrono_odoo_config';
+const ROUND_KEY = 'chrono_odoo_round_sub_minute';
+const LINE_MODEL = 'account.analytic.line';
+
+let rpcId = 0;
+
+export class OdooError extends Error {
+    constructor(message, data = null) {
+        super(message);
+        this.name = 'OdooError';
+        this.data = data;
+    }
+}
+
+const normalizeUrl = (url) => String(url || '').trim().replace(/\/+$/, '');
+
+export function getOdooConfig() {
+    try {
+        return JSON.parse(localStorage.getItem(CONFIG_KEY));
+    } catch {
+        return null;
+    }
+}
+
+export function saveOdooConfig(cfg) {
+    localStorage.setItem(CONFIG_KEY, JSON.stringify(cfg));
+}
+
+export function clearOdooConfig() {
+    localStorage.removeItem(CONFIG_KEY);
+}
+
+export function getRoundSubMinute() {
+    return localStorage.getItem(ROUND_KEY) !== 'false';
+}
+
+export function setRoundSubMinute(enabled) {
+    localStorage.setItem(ROUND_KEY, String(Boolean(enabled)));
+}
+
+/** Identifies the Odoo database that stored task/line IDs belong to. */
+export function getServerFingerprint() {
+    const cfg = getOdooConfig();
+    return cfg ? `${cfg.url}|${cfg.db}` : null;
+}
+
+export async function rpc(url, service, method, args) {
+    let json;
+    try {
+        const res = await fetch(`${normalizeUrl(url)}/jsonrpc`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            // Never send an Odoo session cookie: the API key is the only credential.
+            credentials: 'omit',
+            body: JSON.stringify({
+                jsonrpc: '2.0',
+                method: 'call',
+                id: ++rpcId,
+                params: { service, method, args }
+            })
+        });
+        if (!res.ok) throw new OdooError(`Odoo request failed (HTTP ${res.status})`);
+        json = await res.json();
+    } catch (err) {
+        if (err instanceof OdooError) throw err;
+        if (err instanceof TypeError) {
+            throw new OdooError('Cannot reach Odoo. Check URL and nginx CORS for /jsonrpc');
+        }
+        throw new OdooError('Invalid response from Odoo. Check the URL.');
+    }
+
+    if (json.error) {
+        const message = json.error.data?.message || json.error.message || 'Odoo error';
+        throw new OdooError(message, json.error.data);
+    }
+    return json.result;
+}
+
+export async function executeKw(model, method, args, kwargs = {}) {
+    const cfg = getOdooConfig();
+    if (!cfg) throw new OdooError('Odoo is not connected.');
+    return rpc(cfg.url, 'object', 'execute_kw', [cfg.db, cfg.uid, cfg.apiKey, model, method, args, kwargs]);
+}
+
+export async function connect({ url, db, login, apiKey }) {
+    const cleanUrl = normalizeUrl(url);
+    const version = await rpc(cleanUrl, 'common', 'version', []);
+    const uid = await rpc(cleanUrl, 'common', 'authenticate', [db, login, apiKey, {}]);
+    if (!uid) throw new OdooError('Invalid login or API key');
+
+    const users = await rpc(cleanUrl, 'object', 'execute_kw',
+        [db, uid, apiKey, 'res.users', 'read', [[uid], ['name']], {}]);
+    const serverVersion = String(version?.server_version || '');
+
+    saveOdooConfig({ url: cleanUrl, db, login, apiKey, uid, serverVersion });
+
+    return {
+        uid,
+        name: users?.[0]?.name || login,
+        serverVersion,
+        versionWarning: !serverVersion.startsWith('16')
+    };
+}
+
+export async function searchTasks(query, myTasks = true) {
+    const q = String(query || '').trim();
+    const domain = [
+        ['allow_timesheets', '=', true],
+        ['is_closed', '=', false],
+        '|', ['name', 'ilike', q], ['project_id.name', 'ilike', q]
+    ];
+    if (myTasks) domain.push(['user_ids', 'in', [getOdooConfig()?.uid]]);
+
+    return executeKw('project.task', 'search_read', [domain], {
+        fields: ['id', 'name', 'project_id'],
+        limit: 20,
+        order: 'project_id, name'
+    });
+}
+
+export async function createLine(vals) {
+    const result = await executeKw(LINE_MODEL, 'create', [[vals]]);
+    return Array.isArray(result) ? result[0] : result;
+}
+
+export async function writeLine(id, vals) {
+    return executeKw(LINE_MODEL, 'write', [[id], vals]);
+}
+
+export async function unlinkLine(id) {
+    return executeKw(LINE_MODEL, 'unlink', [[id]]);
+}
+
+export async function existingLineIds(ids) {
+    if (!ids.length) return new Set();
+    const rows = await executeKw(LINE_MODEL, 'search_read', [[['id', 'in', ids]]], { fields: ['id'] });
+    return new Set(rows.map(r => r.id));
+}

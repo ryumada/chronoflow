@@ -281,3 +281,17 @@ test('disconnect revokes active token when GIS is present and clears all saved s
     assert.equal(getSavedUser(), null);
     assert.equal(getCloudMeta(), null);
 });
+
+test('uploadBackup never includes the Odoo connection or API key', async () => {
+    saveToken({ accessToken: 'tok-up', expiresAt: Date.now() + 600_000 });
+    localStorage.setItem('chrono_odoo_config', JSON.stringify({ url: 'https://erp.example.com', apiKey: 'secret-key' }));
+    state.tasks = [{ id: 't1', title: 'Cloud Task', timeLog: [] }];
+    mockEnv.fetchHandler = async (url) =>
+        jsonResponse(url.includes('spaces=appDataFolder') ? { files: [] } : { id: 'new-id' });
+
+    await uploadBackup();
+
+    const { body } = mockEnv.fetchCalls.find(c => c.options.method === 'POST').options;
+    assert.match(body, /Cloud Task/);
+    assert.doesNotMatch(body, /secret-key|chrono_odoo_config|apiKey/);
+});

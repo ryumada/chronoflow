@@ -64,6 +64,17 @@ export function changePeriod(offset) {
     renderHistory(view);
 }
 
+/** History items shown for a view and period: the single filter for the list and the Odoo sync. */
+export function getVisibleHistory(view, refDate) {
+    const { start, end } = getDateRange(view, refDate);
+    return state.history.filter(task => {
+        const lastLog = task.timeLog[task.timeLog.length - 1];
+        if (!lastLog) return false;
+        const taskDate = new Date(lastLog.end || lastLog.start);
+        return taskDate >= start && taskDate <= end;
+    });
+}
+
 export function renderHistory(view) {
     document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
 
@@ -75,12 +86,7 @@ export function renderHistory(view) {
     const historyList = document.getElementById('historyList');
     historyList.innerHTML = '';
 
-    const filtered = state.history.filter(task => {
-        const lastLog = task.timeLog[task.timeLog.length - 1];
-        if (!lastLog) return false;
-        const taskDate = new Date(lastLog.end || lastLog.start);
-        return taskDate >= start && taskDate <= end;
-    });
+    const filtered = getVisibleHistory(view, state.currentViewDate);
 
     if (filtered.length === 0) {
         historyList.innerHTML = `<div class="empty-state"><p>No history for this period.</p></div>`;

@@ -1,0 +1,119 @@
+/**
+ * @file odoo.test.mjs
+ * @description Unit tests for the Odoo JSON-RPC client and connection storage
+ * @requires node:test, node:assert/strict, ./helpers/mockEnv.mjs, ../src/js/odoo.js
+ */
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { installMockEnv, resetMockEnv, mockEnv } from './helpers/mockEnv.mjs';
+
+installMockEnv();
+
+const odoo = await import('../src/js/odoo.js');
+
+const CFG = { url: 'https://erp.example.com', db: 'prod', login: 'me', apiKey: 'k3y', uid: 7 };
+
+const reply = (payload) => ({ ok: true, status: 200, json: async () => payload });
+const sentParams = (i) => JSON.parse(mockEnv.fetchCalls[i].options.body).params;
+
+test.beforeEach(() => resetMockEnv());
+
+test('rpc sends the JSON-RPC envelope without cookies and normalizes the URL', async () => {
+    mockEnv.fetchHandler = () => reply({ result: 'ok' });
+
+    assert.equal(await odoo.rpc('https://erp.example.com///', 'common', 'version', []), 'ok');
+
+    const { url, options } = mockEnv.fetchCalls[0];
+    assert.equal(url, 'https://erp.example.com/jsonrpc');
+    assert.equal(options.credentials, 'omit');
+    assert.equal(options.headers['Content-Type'], 'application/json');
+    const body = JSON.parse(options.body);
+    assert.equal(body.jsonrpc, '2.0');
+    assert.equal(body.method, 'call');
+    assert.deepEqual(body.params, { service: 'common', method: 'version', args: [] });
+});
+
+test('rpc surfaces error.data.message from Odoo', async () => {
+    mockEnv.fetchHandler = () => reply({ error: { message: 'Odoo Server Error', data: { message: 'No employee' } } });
+    await assert.rejects(odoo.rpc('https://x', 'object', 'execute_kw', []), { name: 'OdooError', message: 'No employee' });
+});
+
+test('rpc maps network failure to a CORS hint and HTTP failure to its status', async () => {
+    mockEnv.fetchHandler = () => { throw new TypeError('Failed to fetch'); };
+    await assert.rejects(odoo.rpc('https://x', 'common', 'version', []), /nginx CORS/);
+
+    mockEnv.fetchHandler = () => ({ ok: false, status: 404 });
+    await assert.rejects(odoo.rpc('https://x', 'common', 'version', []), /HTTP 404/);
+});
+
+test('connect saves the config and returns the user name', async () => {
+    const results = [{ server_version: '16.0' }, 7, [{ id: 7, name: 'Tester' }]];
+    mockEnv.fetchHandler = () => reply({ result: results.shift() });
+
+    const info = await odoo.connect({ url: 'https://erp.example.com/', db: 'prod', login: 'me', apiKey: 'k3y' });
+
+    assert.deepEqual(info, { uid: 7, name: 'Tester', serverVersion: '16.0', versionWarning: false });
+    assert.equal(odoo.getOdooConfig().url, 'https://erp.example.com');
+    assert.equal(odoo.getOdooConfig().uid, 7);
+    assert.equal(odoo.getServerFingerprint(), 'https://erp.example.com|prod');
+});
+
+test('connect warns on a non-16 server', async () => {
+    const results = [{ server_version: '17.0' }, 7, [{ id: 7, name: 'Tester' }]];
+    mockEnv.fetchHandler = () => reply({ result: results.shift() });
+
+    const info = await odoo.connect({ ...CFG });
+    assert.equal(info.versionWarning, true);
+});
+
+test('connect rejects bad credentials and stores nothing', async () => {
+    const results = [{ server_version: '16.0' }, false];
+    mockEnv.fetchHandler = () => reply({ result: results.shift() });
+
+    await assert.rejects(odoo.connect({ ...CFG }), /Invalid login or API key/);
+    assert.equal(odoo.getOdooConfig(), null);
+});
+
+test('config can be cleared, and sub-minute rounding defaults to on', () => {
+    odoo.saveOdooConfig(CFG);
+    odoo.clearOdooConfig();
+    assert.equal(odoo.getOdooConfig(), null);
+    assert.equal(odoo.getServerFingerprint(), null);
+
+    assert.equal(odoo.getRoundSubMinute(), true);
+    odoo.setRoundSubMinute(false);
+    assert.equal(odoo.getRoundSubMinute(), false);
+});
+
+test('searchTasks filters open timesheet tasks, optionally only mine', async () => {
+    odoo.saveOdooConfig(CFG);
+    mockEnv.fetchHandler = () => reply({ result: [] });
+
+    await odoo.searchTasks('login', true);
+    await odoo.searchTasks('login', false);
+
+    const [, uid, key, model, method, args, kwargs] = sentParams(0).args;
+    assert.deepEqual([uid, key, model, method], [7, 'k3y', 'project.task', 'search_read']);
+    assert.equal(kwargs.limit, 20);
+    const base = [
+        ['allow_timesheets', '=', true],
+        ['is_closed', '=', false],
+        '|', ['name', 'ilike', 'login'], ['project_id.name', 'ilike', 'login']
+    ];
+    assert.deepEqual(args[0], [...base, ['user_ids', 'in', [7]]]);
+    assert.deepEqual(sentParams(1).args[5][0], base);
+});
+
+test('line helpers return the created id and the set of surviving ids', async () => {
+    odoo.saveOdooConfig(CFG);
+
+    mockEnv.fetchHandler = () => reply({ result: [55] });
+    assert.equal(await odoo.createLine({ name: 'a' }), 55);
+
+    mockEnv.fetchHandler = () => reply({ result: [{ id: 1 }] });
+    assert.deepEqual(await odoo.existingLineIds([1, 2]), new Set([1]));
+
+    mockEnv.fetchCalls.length = 0;
+    assert.deepEqual(await odoo.existingLineIds([]), new Set());
+    assert.equal(mockEnv.fetchCalls.length, 0);
+});

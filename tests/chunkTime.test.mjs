@@ -159,3 +159,21 @@ test('chunkTimeFromTask rejects unknown source task ID and non-positive duration
     assert.equal(negRes.ok, false);
     assert.equal(state.tasks.length, 1);
 });
+
+test('chunkTimeFromTask copies the Odoo link but not the line IDs', () => {
+    const nowMs = Date.now();
+    const link = { server: 'https://erp|db', projectId: 1, taskId: 10, label: 'P / T' };
+    state.tasks = [{
+        id: 'src-4',
+        title: 'Linked',
+        priority: 'medium',
+        timeLog: [{ id: 'l1', start: new Date(nowMs - 3600_000).toISOString(), end: new Date(nowMs).toISOString() }],
+        journal: [],
+        odoo: { ...link, lines: { '2026-11-30': { id: 5 } } }
+    }];
+
+    const res = chunkTimeFromTask('src-4', 'Part', 'medium', 10 * 60_000);
+
+    assert.deepEqual(res.newTask.odoo, { ...link, lines: {} });
+    assert.equal(state.tasks.find(t => t.id === 'src-4').odoo.lines['2026-11-30'].id, 5);
+});
