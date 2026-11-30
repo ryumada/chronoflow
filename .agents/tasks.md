@@ -117,18 +117,18 @@ Follow `.agent/skills/frontend-design/SKILL.md`. Reuse the existing modal and bu
 ### Markup
 File: `index.html`
 
-- [ ] **3.1** Settings modal (after the Google Drive section): an "Odoo Timesheet" section.
+- [x] **3.1** Settings modal (after the Google Drive section): an "Odoo Timesheet" section.
   - Inputs: URL, Database, Login, API Key (`type=password`, `autocomplete=off`).
   - Checkbox: "Round sub-minute lines up to 1 min".
   - Buttons: **Test & Connect** and **Disconnect**.
   - A status line.
-- [ ] **3.2** A "Sync to Odoo" icon button next to `#copyReportBtn` (line 168). Hide it when not connected.
-- [ ] **3.3** `#odooPickerModal`:
+- [x] **3.2** A "Sync to Odoo" icon button next to `#copyReportBtn` (line 168). Hide it when not connected.
+- [x] **3.3** `#odooPickerModal`:
   - search input;
   - "My tasks" checkbox (checked);
   - result list;
   - empty and error states.
-- [ ] **3.4** `#odooSyncModal`:
+- [x] **3.4** `#odooSyncModal`:
   - header with the current history range label;
   - rows grouped by date: task title, Odoo label, minutes as `h:mm`, and an op chip;
   - a "Link…" button on unlinked rows;
@@ -136,36 +136,36 @@ File: `index.html`
   - a Recreate/Forget select on missing rows;
   - **Push** and **Close** buttons;
   - per-row ✓/✗ with the message.
-- [ ] **3.5** Preserve the 5-line file signature (HTML comment) at the top.
+- [x] **3.5** Preserve the 5-line file signature (HTML comment) at the top.
 
 ### Render
 File: `src/js/ui.js`
 
-- [ ] **3.6** Task menu (around line 84-106): add a "Link Odoo task" item → `openOdooPicker('${task.id}')`.
-- [ ] **3.7** Badge render helper `renderOdooBadge(task)`, showing `🔗 label · <Status>` with a status class. Use it on task items, and export it for history.
-- [ ] **3.8** Escape `label`/`title` with the existing escape util, if one exists. If none exists, use `textContent`.
-- [ ] **3.9** Preserve the 5-line file signature at the top of the file.
+- [x] **3.6** Task menu (around line 84-106): add a "Link Odoo task" item → `openOdooPicker('${task.id}')`.
+- [x] **3.7** Badge render helper `renderOdooBadge(task)`, showing `🔗 label · <Status>` with a status class. Use it on task items, and export it for history.
+- [x] **3.8** Escape `label`/`title` with the existing escape util, if one exists. If none exists, use `textContent`.
+- [x] **3.9** Preserve the 5-line file signature at the top of the file.
 
 File: `src/js/history.js`
-- [ ] **3.10** Render `renderOdooBadge(task)` on history items.
+- [x] **3.10** Render `renderOdooBadge(task)` on history items.
 
 ### Wiring
 File: `script.js`
 
-- [ ] **3.11** Settings: connect, disconnect, toggle → odoo.js. Show a `versionWarning` notice if set.
-- [ ] **3.12** Picker: input debounced at 300 ms → `searchTasks`. On select → `linkOdooTask` → re-render. The picker can also be opened from a sync modal row.
-- [ ] **3.13** Sync button:
+- [x] **3.11** Settings: connect, disconnect, toggle → odoo.js. Show a `versionWarning` notice if set.
+- [x] **3.12** Picker: input debounced at 300 ms → `searchTasks`. On select → `linkOdooTask` → re-render. The picker can also be opened from a sync modal row.
+- [x] **3.13** Sync button:
   - Get the active view and `state.currentViewDate`, then call `getVisibleHistory()`.
   - Collect the stored IDs → `existingLineIds` → `buildSyncPlan` → render the modal.
   - Push → `applySyncPlan` with progress → re-render history and badges.
-- [ ] **3.14** Delete dialog: if the task has `odoo.lines`, append "N Odoo timesheet lines will remain in Odoo".
-- [ ] **3.15** Expose handlers on `window` in the existing pattern. Play sounds from the existing `sounds` helpers on success/error.
-- [ ] **3.16** Preserve the 5-line file signature at the top of the file.
+- [x] **3.14** Delete dialog: if the task has `odoo.lines`, append "N Odoo timesheet lines will remain in Odoo".
+- [x] **3.15** Expose handlers on `window` in the existing pattern. Play sounds from the existing `sounds` helpers on success/error.
+- [x] **3.16** Preserve the 5-line file signature at the top of the file.
 
 ### Styles
 File: `src/css/style.css`
 
-- [ ] **3.17** Badge classes `.odoo-badge.is-unlinked|is-linked|is-synced|is-changed`; picker list; sync table; op chips. Dark and light theme variables only, with no hardcoded colors.
+- [x] **3.17** Badge classes `.odoo-badge.is-unlinked|is-linked|is-synced|is-changed`; picker list; sync table; op chips. Dark and light theme variables only, with no hardcoded colors.
 
 ---
 

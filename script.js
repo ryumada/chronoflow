@@ -1,7 +1,7 @@
 /**
  * @file script.js
  * @description Main entry point for ChronoFlow
- * @requires state, ui, theme, persistence, tasks, audio, history, journal, utils, sync
+ * @requires state, ui, theme, persistence, tasks, audio, history, journal, utils, sync, odooUI
  */
 import { state } from './src/js/state.js';
 import { loadData, saveData } from './src/js/persistence.js';
@@ -23,6 +23,7 @@ import {
     getClientId as getGoogleClientId,
     setClientId as setGoogleClientId
 } from './src/js/sync.js';
+import { initOdooUI, fillOdooSettings, closeOdooPicker, closeOdooSync } from './src/js/odooUI.js';
 
 function init() {
     loadData();
@@ -560,6 +561,7 @@ document.addEventListener('DOMContentLoaded', () => {
         }
 
         updateGoogleSyncUI(getSavedUser(), getCloudMeta());
+        fillOdooSettings();
     }
 
     function closeSettings() {
@@ -633,6 +635,8 @@ document.addEventListener('DOMContentLoaded', () => {
             if (settingsModal && !settingsModal.classList.contains('hidden')) closeSettings();
             closeShortcutsModal();
             closeManualTimeModal();
+            closeOdooPicker();
+            closeOdooSync();
             if (cleanupModal && !cleanupModal.classList.contains('hidden')) cleanupModal.classList.add('hidden');
         }
 
@@ -654,6 +658,7 @@ document.addEventListener('DOMContentLoaded', () => {
     });
 
     updateGoogleSyncUI(getSavedUser(), getCloudMeta());
+    initOdooUI();
     init();
 });
 

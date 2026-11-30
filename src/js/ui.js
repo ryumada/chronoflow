@@ -1,14 +1,38 @@
 /**
  * @file ui.js
  * @description UI rendering and DOM manipulation
- * @requires state, utils, audio, persistence, tasks, journal
+ * @requires state, utils, audio, persistence, tasks, journal, odoo, odooSync
  */
 import { state } from './state.js';
-import { formatTime, formatDate, getTaskDuration } from './utils.js';
+import { formatTime, formatDate, getTaskDuration, escapeHtml } from './utils.js';
+import { getServerFingerprint, getRoundSubMinute } from './odoo.js';
+import { getSyncStatus } from './odooSync.js';
 import { sounds } from './audio.js';
 import { saveData } from './persistence.js';
 import { playTask, pauseTask, stopTask, deleteTask, changeTaskPriority, chunkTimeFromTask } from './tasks.js';
 import { openJournalModal, addJournal } from './journal.js';
+
+const ODOO_STATUS_LABELS = { linked: 'Linked', synced: 'Synced', changed: 'Changed' };
+
+/** Link and sync state of a task. Empty while Odoo is not connected. */
+export function renderOdooBadge(task) {
+    const fingerprint = getServerFingerprint();
+    if (!fingerprint) return '';
+
+    const status = getSyncStatus(task, fingerprint, getRoundSubMinute());
+    const text = status === 'unlinked'
+        ? 'Not linked'
+        : `${escapeHtml(task.odoo.label)} · ${ODOO_STATUS_LABELS[status]}`;
+    return `<button type="button" class="odoo-badge is-${status}" onclick="openOdooPicker('${escapeHtml(task.id)}')" title="Link Odoo task">🔗 ${text}</button>`;
+}
+
+export function renderOdooMenuItem(task) {
+    if (!getServerFingerprint()) return '';
+    return `<button onclick="openOdooPicker('${escapeHtml(task.id)}')" class="task-menu-item">
+                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg>
+                            Link Odoo task
+                        </button>`;
+}
 
 export function renderTasks(newTaskId = null) {
     const taskCountBadge = document.getElementById('taskCount');
@@ -62,6 +86,7 @@ export function renderTasks(newTaskId = null) {
                     </span>
                     ${task.createdAt ? `<span style="font-size:0.75rem; color:var(--text-muted); display:inline-block;">Created: ${formatDate(task.createdAt)}</span>` : ''}
                 </div>
+                ${renderOdooBadge(task)}
             </div>
             <div class="todo-actions" style="align-self: flex-start; margin-top:2px;">
                 ${isRunning
@@ -103,6 +128,7 @@ export function renderTasks(newTaskId = null) {
                             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path></svg>
                             Edit Name
                         </button>
+                        ${renderOdooMenuItem(task)}
                         <button onclick="stopTask('${task.id}')" class="task-menu-item">
                             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"></polyline></svg>
                             Complete

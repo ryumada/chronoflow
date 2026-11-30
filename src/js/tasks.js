@@ -163,7 +163,9 @@ export function deleteTask(id) {
     const hasJournal = task.journal && task.journal.length > 0;
     const hasTimeLogs = task.timeLog && task.timeLog.length > 0;
 
-    if (hasJournal || hasTimeLogs) {
+    const odooLines = Object.keys(task.odoo?.lines || {}).length;
+
+    if (hasJournal || hasTimeLogs || odooLines) {
         sounds.playWarning();
         state.pendingDeleteId = id;
 
@@ -172,8 +174,13 @@ export function deleteTask(id) {
             modalBody.textContent = "This task has journal entries and time logs associated with it.";
         } else if (hasJournal) {
             modalBody.textContent = "This task has journal entries associated with it.";
-        } else {
+        } else if (hasTimeLogs) {
             modalBody.textContent = "This task has time logs recorded.";
+        } else {
+            modalBody.textContent = "This task was synced to Odoo.";
+        }
+        if (odooLines) {
+            modalBody.textContent += ` ${odooLines} Odoo timesheet line(s) will remain in Odoo.`;
         }
 
         document.getElementById('confirmModal').classList.remove('hidden');

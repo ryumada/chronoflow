@@ -39,3 +39,8 @@ export function formatDate(date, includeTime = true) {
 
     return `${yyyy}-${mm}-${dd} ${hh}:${min}:${ss}`;
 }
+
+export function escapeHtml(value) {
+    const entities = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
+    return String(value ?? '').replace(/[&<>"']/g, ch => entities[ch]);
+}

@@ -5,6 +5,7 @@
  */
 import { state } from './state.js';
 import { formatDate, formatTime, getTaskDuration } from './utils.js';
+import { renderOdooBadge, renderOdooMenuItem } from './ui.js';
 
 export function getStartOfWeek(date) {
     const d = new Date(date);
@@ -130,6 +131,7 @@ export function renderHistory(view) {
                         <span style="font-family:monospace; color:var(--text-secondary); margin-right:10px;">${formatTime(getTaskDuration(task), state.timerRefreshRate === 1000)}</span>
                         <span style="font-size:0.75rem; color:var(--text-muted); display:inline-block;">${dateDisplay}</span>
                     </div>
+                    ${renderOdooBadge(task)}
                 </div>
                 <div style="display:flex; align-items:center; gap:0.5rem;">
                     <button onclick="openJournalModal('${task.id}')" class="btn btn-icon btn-action-journal" title="Journal" style="position: relative;">
@@ -148,6 +150,7 @@ export function renderHistory(view) {
                         <!-- Dropdown -->
                         <div id="menu-${task.id}" class="task-menu-dropdown">
                             <!-- Menu Items -->
+                            ${renderOdooMenuItem(task)}
                             <button onclick="deleteTask('${task.id}')" class="task-menu-item danger">
                                 <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg>
                                 Delete

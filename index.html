@@ -172,6 +172,15 @@
                                     <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
                                 </svg>
                             </button>
+                            <button id="odooSyncBtn" class="btn btn-icon btn-sm hidden" title="Sync to Odoo">
+                                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                    stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                    <path d="M21 12a9 9 0 0 1-15.5 6.2L3 16"></path>
+                                    <path d="M3 12a9 9 0 0 1 15.5-6.2L21 8"></path>
+                                    <path d="M21 3v5h-5"></path>
+                                    <path d="M3 21v-5h5"></path>
+                                </svg>
+                            </button>
                             <button id="exportReportBtn" class="btn btn-icon btn-sm" title="Export Report">
                                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
                                     stroke-width="2">
@@ -479,6 +488,24 @@
                     </div>
                 </div>
 
+                <!-- Odoo Timesheet Card -->
+                <div class="setting-item odoo-card">
+                    <div class="setting-label"><span>Odoo Timesheet</span></div>
+                    <input type="url" id="odooUrlInput" class="input-sm" placeholder="https://erp.example.com" aria-label="Odoo URL">
+                    <input type="text" id="odooDbInput" class="input-sm" placeholder="Database" aria-label="Odoo database">
+                    <input type="text" id="odooLoginInput" class="input-sm" placeholder="Login (email)" aria-label="Odoo login" autocomplete="off">
+                    <input type="password" id="odooApiKeyInput" class="input-sm" placeholder="API Key" aria-label="Odoo API key" autocomplete="new-password">
+                    <label class="odoo-check">
+                        <input type="checkbox" id="odooRoundInput" checked>
+                        <span>Round sub-minute lines up to 1 min</span>
+                    </label>
+                    <div class="odoo-card-actions">
+                        <button type="button" id="odooConnectBtn" class="btn btn-primary btn-sm">Test &amp; Connect</button>
+                        <button type="button" id="odooDisconnectBtn" class="btn btn-outline btn-sm hidden">Disconnect</button>
+                    </div>
+                    <p id="odooStatus" class="odoo-status" role="status">Not connected.</p>
+                </div>
+
                 <div class="setting-item">
                     <div class="setting-label">
                         <label for="sprintStartSelect">Sprint Start Day</label>
@@ -516,6 +543,58 @@
                 <div style="display: flex; justify-content: flex-end; margin-top: 1.5rem;">
                     <button id="closeSettingsBtn" class="btn btn-outline">Close</button>
                 </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Odoo Sync Review Modal -->
+    <div id="odooSyncModal" class="modal-overlay hidden">
+        <div class="modal odoo-sync-modal">
+            <div class="modal-header">
+                <div>
+                    <h3>Sync to Odoo</h3>
+                    <span id="odooSyncRange" class="odoo-subtitle"></span>
+                </div>
+                <button id="closeOdooSyncBtn" class="btn btn-icon btn-sm" title="Close">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <line x1="18" y1="6" x2="6" y2="18"></line>
+                        <line x1="6" y1="6" x2="18" y2="18"></line>
+                    </svg>
+                </button>
+            </div>
+            <div class="modal-body">
+                <div id="odooSyncRows" class="odoo-rows"></div>
+            </div>
+            <div class="odoo-sync-footer">
+                <span id="odooSyncSummary" class="odoo-subtitle" role="status"></span>
+                <div class="odoo-card-actions">
+                    <button id="cancelOdooSyncBtn" class="btn btn-outline">Close</button>
+                    <button id="odooPushBtn" class="btn btn-primary">Push</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Odoo Task Picker Modal (after the review modal so it stacks on top) -->
+    <div id="odooPickerModal" class="modal-overlay hidden">
+        <div class="modal odoo-picker-modal">
+            <div class="modal-header">
+                <h3 id="odooPickerTitle">Link Odoo task</h3>
+                <button id="closeOdooPickerBtn" class="btn btn-icon btn-sm" title="Close">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <line x1="18" y1="6" x2="6" y2="18"></line>
+                        <line x1="6" y1="6" x2="18" y2="18"></line>
+                    </svg>
+                </button>
+            </div>
+            <div class="modal-body">
+                <input type="search" id="odooPickerSearch" class="input-sm" placeholder="Search task or project" aria-label="Search task or project" autocomplete="off">
+                <label class="odoo-check">
+                    <input type="checkbox" id="odooPickerMine" checked>
+                    <span>My tasks</span>
+                </label>
+                <div id="odooPickerResults" class="odoo-results"></div>
+                <button type="button" id="odooPickerUnlinkBtn" class="btn btn-outline btn-sm hidden">Unlink current task</button>
             </div>
         </div>
     </div>
