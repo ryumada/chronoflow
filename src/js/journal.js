@@ -5,7 +5,7 @@
  */
 import { state } from './state.js';
 import { saveData } from './persistence.js';
-import { formatDate } from './utils.js';
+import { formatDate, escapeHtml } from './utils.js';
 
 export function addJournal(taskId, title, content) {
     if (!content.trim()) return;
@@ -92,8 +92,8 @@ export function renderJournalList(task) {
             <div class="journal-meta">
                 <span>${dateStr}</span>
             </div>
-            <div class="journal-title">${entry.title}</div>
-            <div class="journal-content">${entry.content}</div>
+            <div class="journal-title">${escapeHtml(entry.title)}</div>
+            <div class="journal-content">${escapeHtml(entry.content)}</div>
         `;
         listEl.appendChild(el);
     });

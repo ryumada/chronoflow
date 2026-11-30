@@ -44,3 +44,12 @@ export function escapeHtml(value) {
     const entities = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
     return String(value ?? '').replace(/[&<>"']/g, ch => entities[ch]);
 }
+
+/**
+ * For a value placed in a quoted string inside an inline handler such as onclick="f('...')".
+ * HTML escaping is not enough there: the browser decodes it before running the script.
+ */
+export function escapeJsArg(value) {
+    return String(value ?? '').replace(/[\\'"<>&\n\r\u2028\u2029]/g,
+        ch => '\\u' + ch.charCodeAt(0).toString(16).padStart(4, '0'));
+}

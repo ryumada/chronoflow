@@ -131,3 +131,44 @@ test('listProjects asks for timesheet projects and createTask assigns the task t
     assert.deepEqual(sentParams(0).args.slice(3, 6),
         ['project.task', 'create', [[{ name: 'New', project_id: 4, user_ids: [[6, 0, [7]]] }]]]);
 });
+
+test('board queries use the project kanban domain, stage order and the user language', async () => {
+    odoo.saveOdooConfig(CFG);
+    mockEnv.fetchHandler = () => reply({ result: [] });
+    const call = (i) => sentParams(i).args.slice(3);
+
+    await odoo.listStages(4, 'id_ID');
+    await odoo.listBoardTasks(4, true, 'id_ID');
+    await odoo.listBoardTasks(4, false);
+    await odoo.listTags();
+    await odoo.listUsers();
+    await odoo.writeTask(9, { sequence: 1 });
+
+    assert.deepEqual(call(0).slice(0, 3), ['project.task.type', 'search_read', [[['project_ids', '=', 4]]]]);
+    assert.equal(call(0)[3].order, 'sequence, id');
+    assert.deepEqual(call(0)[3].context, { lang: 'id_ID' });
+    assert.deepEqual(call(1)[2], [[['display_project_id', '=', 4], ['user_ids', 'in', [7]]]]);
+    assert.equal(call(1)[3].limit, odoo.BOARD_LIMIT + 1);
+    assert.deepEqual(call(2)[2], [[['display_project_id', '=', 4]]]);
+    assert.equal(call(2)[3].context, undefined);
+    assert.equal(call(3)[0], 'project.tags');
+    assert.deepEqual(call(4)[2], [[['share', '=', false]]]);
+    assert.deepEqual(call(5).slice(0, 3), ['project.task', 'write', [[9], { sequence: 1 }]]);
+});
+
+test('getUserLang, readTask and getTaskWriteDate unwrap single records', async () => {
+    odoo.saveOdooConfig(CFG);
+
+    mockEnv.fetchHandler = () => reply({ result: [{ lang: 'id_ID' }] });
+    assert.equal(await odoo.getUserLang(), 'id_ID');
+
+    mockEnv.fetchCalls.length = 0;
+    mockEnv.fetchHandler = () => reply({ result: [{ id: 9, write_date: 'then' }] });
+    assert.equal((await odoo.readTask(9)).id, 9);
+    assert.ok(sentParams(0).args[5][1].includes('description'));
+    assert.equal(await odoo.getTaskWriteDate(9), 'then');
+
+    mockEnv.fetchHandler = () => reply({ result: [] });
+    assert.equal(await odoo.readTask(9), null);
+    assert.equal(await odoo.getTaskWriteDate(9), null);
+});

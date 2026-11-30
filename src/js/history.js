@@ -4,7 +4,7 @@
  * @requires state, utils, ui
  */
 import { state } from './state.js';
-import { formatDate, formatTime, getTaskDuration } from './utils.js';
+import { formatDate, formatTime, getTaskDuration, escapeHtml, escapeJsArg } from './utils.js';
 import { renderOdooBadge, renderOdooMenuItem } from './ui.js';
 
 export function getStartOfWeek(date) {
@@ -107,6 +107,8 @@ export function renderHistory(view) {
             const lastLog = task.timeLog[task.timeLog.length - 1];
 
             const priority = task.priority || 'medium';
+            const jsId = escapeJsArg(task.id);
+            const htmlId = escapeHtml(task.id);
 
             const createdStr = task.createdAt ? formatDate(task.createdAt) : '';
             const completedDate = task.completedAt || (lastLog ? lastLog.end : null);
@@ -121,7 +123,7 @@ export function renderHistory(view) {
 
             item.innerHTML = `
                 <div style="flex:1;">
-                    <div class="history-title">${task.title}</div>
+                    <div class="history-title">${escapeHtml(task.title)}</div>
                     <div style="margin-top:4px;">
                         <select class="priority-select" disabled>
                             <option value="high" ${priority === 'high' ? 'selected' : ''}>High</option>
@@ -134,13 +136,13 @@ export function renderHistory(view) {
                     ${renderOdooBadge(task)}
                 </div>
                 <div style="display:flex; align-items:center; gap:0.5rem;">
-                    <button onclick="openJournalModal('${task.id}')" class="btn btn-icon btn-action-journal" title="Journal" style="position: relative;">
+                    <button onclick="openJournalModal('${jsId}')" class="btn btn-icon btn-action-journal" title="Journal" style="position: relative;">
                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"></path><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"></path></svg>
                        ${task.journal && task.journal.length > 0 ? `<span class="journal-badge">${task.journal.length}</span>` : ''}
                     </button>
                     <!-- Menu Button -->
                     <div class="task-menu-container">
-                        <button onclick="toggleTaskMenu(event, '${task.id}')" class="btn btn-icon btn-action-menu" title="More Options">
+                        <button onclick="toggleTaskMenu(event, '${jsId}')" class="btn btn-icon btn-action-menu" title="More Options">
                             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                                 <circle cx="12" cy="12" r="1"></circle>
                                 <circle cx="12" cy="5" r="1"></circle>
@@ -148,10 +150,10 @@ export function renderHistory(view) {
                             </svg>
                         </button>
                         <!-- Dropdown -->
-                        <div id="menu-${task.id}" class="task-menu-dropdown">
+                        <div id="menu-${htmlId}" class="task-menu-dropdown">
                             <!-- Menu Items -->
                             ${renderOdooMenuItem(task)}
-                            <button onclick="deleteTask('${task.id}')" class="task-menu-item danger">
+                            <button onclick="deleteTask('${jsId}')" class="task-menu-item danger">
                                 <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg>
                                 Delete
                             </button>

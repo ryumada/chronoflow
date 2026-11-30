@@ -141,6 +141,74 @@ export async function createTask({ name, projectId }) {
     return Array.isArray(result) ? result[0] : result;
 }
 
+/* ---------- Task board ---------- */
+
+export const BOARD_LIMIT = 200;
+const BOARD_FIELDS = ['id', 'name', 'stage_id', 'date_deadline', 'tag_ids', 'user_ids', 'sequence', 'priority', 'write_date'];
+
+// Odoo translates stage and tag names only when told the user's language.
+const inLang = (lang) => (lang ? { context: { lang } } : {});
+
+export async function getUserLang() {
+    const uid = getOdooConfig()?.uid;
+    const users = await executeKw('res.users', 'read', [[uid], ['lang']]);
+    return users?.[0]?.lang || null;
+}
+
+export async function listStages(projectId, lang) {
+    return executeKw('project.task.type', 'search_read', [[['project_ids', '=', projectId]]], {
+        fields: ['id', 'name', 'fold', 'sequence'],
+        order: 'sequence, id',
+        ...inLang(lang)
+    });
+}
+
+/** Same domain and order as Odoo's project kanban. Fetches one extra row to detect truncation. */
+export async function listBoardTasks(projectId, myTasks, lang) {
+    const domain = [['display_project_id', '=', projectId]];
+    if (myTasks) domain.push(['user_ids', 'in', [getOdooConfig()?.uid]]);
+
+    return executeKw('project.task', 'search_read', [domain], {
+        fields: BOARD_FIELDS,
+        order: 'priority desc, sequence, id desc',
+        limit: BOARD_LIMIT + 1,
+        ...inLang(lang)
+    });
+}
+
+/** Everything the editor needs, also for a task opened outside the board. */
+export async function readTask(id, lang) {
+    const rows = await executeKw('project.task', 'read',
+        [[id], [...BOARD_FIELDS, 'project_id', 'description']], inLang(lang));
+    return rows?.[0] || null;
+}
+
+export async function getTaskWriteDate(id) {
+    const rows = await executeKw('project.task', 'read', [[id], ['write_date']]);
+    return rows?.[0]?.write_date || null;
+}
+
+export async function listTags(lang) {
+    return executeKw('project.tags', 'search_read', [[]], {
+        fields: ['id', 'name', 'color'],
+        order: 'name',
+        ...inLang(lang)
+    });
+}
+
+export async function listUsers() {
+    return executeKw('res.users', 'search_read', [[['share', '=', false]]], {
+        fields: ['id', 'name'],
+        order: 'name'
+    });
+}
+
+export async function writeTask(id, vals) {
+    return executeKw('project.task', 'write', [[id], vals]);
+}
+
+/* ---------- Timesheet lines ---------- */
+
 export async function createLine(vals) {
     const result = await executeKw(LINE_MODEL, 'create', [[vals]]);
     return Array.isArray(result) ? result[0] : result;
