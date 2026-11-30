@@ -1182,3 +1182,23 @@ body.light-mode select.priority-select:has(option[value="low"]:checked) {
 @media (max-width: 600px) {
     .odoo-field-row { grid-template-columns: 1fr; }
 }
+
+/* Odoo Task Chatter */
+.odoo-chatter { padding-top: 0.75rem; border-top: 1px solid var(--border); }
+.odoo-chatter textarea { resize: vertical; }
+.odoo-chatter-list { display: flex; flex-direction: column; gap: 0.5rem; }
+.odoo-message {
+    display: flex;
+    flex-direction: column;
+    gap: 0.3rem;
+    padding: 0.6rem;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    overflow-wrap: anywhere;
+}
+.odoo-message-header { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
+.odoo-message-header strong { color: var(--text-primary); }
+.odoo-message-body { color: var(--text-primary); font-size: 0.85rem; white-space: pre-wrap; }
+.odoo-message-tracking { color: var(--text-secondary); font-size: 0.78rem; }
+.odoo-message-edit { align-self: flex-start; }
+.odoo-message-editor { display: flex; flex-direction: column; gap: 0.4rem; }

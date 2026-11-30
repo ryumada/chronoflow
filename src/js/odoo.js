@@ -207,6 +207,59 @@ export async function writeTask(id, vals) {
     return executeKw('project.task', 'write', [[id], vals]);
 }
 
+/* ---------- Task chatter ---------- */
+
+export const CHATTER_PAGE = 30;
+const MESSAGE_MODEL = 'mail.message';
+
+export async function getMyPartnerId() {
+    const users = await executeKw('res.users', 'read', [[getOdooConfig()?.uid], ['partner_id']]);
+    return users?.[0]?.partner_id?.[0] || null;
+}
+
+/** One page of a task's chatter, newest first. `beforeId` fetches the next older page. */
+export async function listMessages(taskId, beforeId = null, lang = null) {
+    const domain = [
+        ['model', '=', 'project.task'],
+        ['res_id', '=', taskId],
+        ['message_type', '!=', 'user_notification']
+    ];
+    if (beforeId) domain.push(['id', '<', beforeId]);
+    const found = await executeKw(MESSAGE_MODEL, 'search', [domain], { order: 'id desc', limit: CHATTER_PAGE + 1 });
+    const ids = found.slice(0, CHATTER_PAGE);
+    if (ids.length === 0) return { messages: [], hasMore: false };
+
+    const [formatted, stamps] = await Promise.all([
+        executeKw(MESSAGE_MODEL, 'message_format', [ids], { format_reply: false, ...inLang(lang) }),
+        executeKw(MESSAGE_MODEL, 'read', [ids, ['write_date']])
+    ]);
+    const writeDates = new Map(stamps.map(r => [r.id, r.write_date]));
+    return {
+        messages: formatted
+            .map(message => ({ ...message, write_date: writeDates.get(message.id) }))
+            .sort((a, b) => b.id - a.id),
+        hasMore: found.length > CHATTER_PAGE
+    };
+}
+
+/** Posts a log note. No recipients are ever passed, so nobody is notified. */
+export async function postNote(taskId, html) {
+    await executeKw('project.task', 'message_post', [[taskId]], {
+        body: html,
+        message_type: 'comment',
+        subtype_xmlid: 'mail.mt_note'
+    });
+}
+
+export async function getMessageWriteDate(id) {
+    const rows = await executeKw(MESSAGE_MODEL, 'read', [[id], ['write_date']]);
+    return rows?.[0]?.write_date || null;
+}
+
+export async function writeMessageBody(id, html) {
+    return executeKw(MESSAGE_MODEL, 'write', [[id], { body: html }]);
+}
+
 /* ---------- Timesheet lines ---------- */
 
 export async function createLine(vals) {

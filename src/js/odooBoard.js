@@ -1,7 +1,7 @@
 /**
  * @file odooBoard.js
  * @description Odoo task board (drag between stages) and task edit window
- * @requires state, odoo, odooBoardData, odooSync, persistence, audio
+ * @requires state, odoo, odooBoardData, odooSync, odooChatterUI, persistence, audio
  */
 import { state } from './state.js';
 import {
@@ -10,6 +10,7 @@ import {
 } from './odoo.js';
 import { groupByStage, diffTask, saveChanges, htmlToText } from './odooBoardData.js';
 import { localDateKey } from './odooSync.js';
+import { openChatter, resetChatter, isChatterBusy, isChatterDirty, initOdooChatter } from './odooChatterUI.js';
 import { saveData } from './persistence.js';
 import { sounds } from './audio.js';
 
@@ -300,6 +301,7 @@ export async function openOdooEditor(taskId) {
     const id = Number(taskId);
     const seq = ++editorSeq;
     editor = null;
+    resetChatter();
     $('odooEditorForm').classList.add('hidden');
     $('odooEditError').textContent = 'Loading...';
     $('odooEditSaveBtn').disabled = true;
@@ -323,6 +325,7 @@ export async function openOdooEditor(taskId) {
         $('odooEditorForm').classList.remove('hidden');
         $('odooEditError').textContent = '';
         $('odooEditSaveBtn').disabled = false;
+        await openChatter(id, lang); // reports its own errors
     } catch (err) {
         if (seq === editorSeq) $('odooEditError').textContent = err.message;
     }
@@ -408,15 +411,16 @@ function editorChanges() {
 function hideEditor() {
     editorSeq += 1;
     editor = null;
+    resetChatter();
     $('odooEditorModal')?.classList.add('hidden');
 }
 
 export function closeOdooEditor() {
-    if (editorSaving) return;
+    if (editorSaving || isChatterBusy()) return;
     if (editor) {
         let dirty = true;
         try {
-            dirty = Object.keys(editorChanges()).length > 0;
+            dirty = Object.keys(editorChanges()).length > 0 || isChatterDirty();
         } catch {
             // invalid input is still unsaved input
         }
@@ -452,7 +456,7 @@ async function refreshCard(id) {
 }
 
 export async function saveEditor() {
-    if (!editor || editorSaving) return;
+    if (!editor || editorSaving || isChatterBusy()) return;
     const { task } = editor;
     let vals;
     try {
@@ -461,6 +465,8 @@ export async function saveEditor() {
         $('odooEditError').textContent = err.message;
         return;
     }
+    // Saving closes the window, which would lose a note that was typed but not logged.
+    if (isChatterDirty() && !confirm('Your note is not saved and will be lost. Save the task anyway?')) return;
     if (Object.keys(vals).length === 0) {
         hideEditor();
         return;
@@ -527,6 +533,7 @@ export function initOdooBoard() {
     on('odooEditCancelBtn', 'click', closeOdooEditor);
     on('closeOdooEditorBtn', 'click', closeOdooEditor);
     onBackdrop('odooEditorModal', closeOdooEditor);
+    initOdooChatter();
 
     window.addEventListener('beforeunload', (e) => {
         if (pending.size > 0) e.preventDefault();

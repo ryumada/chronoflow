@@ -172,3 +172,42 @@ test('getUserLang, readTask and getTaskWriteDate unwrap single records', async (
     assert.equal(await odoo.readTask(9), null);
     assert.equal(await odoo.getTaskWriteDate(9), null);
 });
+
+test('listMessages pages the task chatter newest first and merges write dates', async () => {
+    odoo.saveOdooConfig(CFG);
+    const found = Array.from({ length: odoo.CHATTER_PAGE + 1 }, (_, i) => 100 - i);
+    mockEnv.fetchHandler = (url, options) => {
+        const [, , , , method, args] = JSON.parse(options.body).params.args;
+        if (method === 'search') return reply({ result: found });
+        if (method === 'read') return reply({ result: args[0].map(id => ({ id, write_date: `w${id}` })) });
+        return reply({ result: [...args[0]].reverse().map(id => ({ id })) });
+    };
+
+    const page = await odoo.listMessages(9, 200, 'id_ID');
+
+    assert.equal(page.hasMore, true);
+    assert.equal(page.messages.length, odoo.CHATTER_PAGE);
+    assert.deepEqual(page.messages[0], { id: 100, write_date: 'w100' });
+    const [, , , model, method, args, kwargs] = sentParams(0).args;
+    assert.deepEqual([model, method], ['mail.message', 'search']);
+    assert.deepEqual(args[0], [['model', '=', 'project.task'], ['res_id', '=', 9],
+        ['message_type', '!=', 'user_notification'], ['id', '<', 200]]);
+    assert.deepEqual(kwargs, { order: 'id desc', limit: odoo.CHATTER_PAGE + 1 });
+
+    mockEnv.fetchCalls.length = 0;
+    mockEnv.fetchHandler = () => reply({ result: [] });
+    assert.deepEqual(await odoo.listMessages(9), { messages: [], hasMore: false });
+    assert.equal(mockEnv.fetchCalls.length, 1);
+});
+
+test('postNote logs a note without recipients, and my partner id is unwrapped', async () => {
+    odoo.saveOdooConfig(CFG);
+
+    mockEnv.fetchHandler = () => reply({ result: 'mail.message(3,)' });
+    await odoo.postNote(9, '<p>x</p>');
+    assert.deepEqual(sentParams(0).args.slice(3), ['project.task', 'message_post', [[9]],
+        { body: '<p>x</p>', message_type: 'comment', subtype_xmlid: 'mail.mt_note' }]);
+
+    mockEnv.fetchHandler = () => reply({ result: [{ id: 7, partner_id: [3, 'Me'] }] });
+    assert.equal(await odoo.getMyPartnerId(), 3);
+});

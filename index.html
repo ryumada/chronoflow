@@ -695,6 +695,16 @@
                         <div id="odooEditDescription" class="odoo-description"></div>
                         <a id="odooEditOpenLink" class="odoo-link" href="#" target="_blank" rel="noopener noreferrer">Open in Odoo</a>
                     </div>
+                    <div class="odoo-field odoo-chatter">
+                        <span>Chatter (notes are saved immediately)</span>
+                        <textarea id="odooNoteInput" class="input-sm" rows="3" placeholder="Log a note" aria-label="Log a note"></textarea>
+                        <div class="odoo-card-actions">
+                            <button type="button" id="odooNoteBtn" class="btn btn-outline btn-sm">Log note</button>
+                        </div>
+                        <p id="odooChatterStatus" class="odoo-status" role="status"></p>
+                        <div id="odooChatterList" class="odoo-chatter-list"></div>
+                        <button type="button" id="odooChatterMoreBtn" class="btn btn-outline btn-sm hidden">Load older</button>
+                    </div>
                 </div>
                 <p id="odooEditError" class="odoo-status is-error" role="alert"></p>
             </div>

@@ -25,7 +25,7 @@ You can open the app by visiting this URL: [https://ryumada.github.io/chronoflow
 -   **🔊 Auditory Feedback**: Distinct sounds for actions, warnings, and errors. Includes a satisfying "tactile" click for UI interactions.
 -   **☁️ Google Drive Cloud Sync**: Back up and restore tasks and history directly to your private Google Drive (AppData folder). 100% private with no external servers.
 -   **🧾 Odoo Timesheet Sync**: Optionally push completed tasks to Odoo 16 timesheets, with a review step before anything is written.
--   **📋 Odoo Task Board**: Move Odoo tasks between stages and edit their details without leaving ChronoFlow.
+-   **📋 Odoo Task Board**: Move Odoo tasks between stages, edit their details and log notes without leaving ChronoFlow.
 -   **🎚️ Master Volume**: Adjustable global volume controls with persistent settings.
 -   **🔒 Privacy First**: All data is stored locally in your browser. Offline-capable with local font hosting.
 -   **🧹 Cleanup Tools**: Manage your data with granular deletion options.
@@ -188,6 +188,19 @@ ChronoFlow does not overwrite a task that changed in Odoo after it was loaded. I
 - The board shows at most 200 tasks per project.
 - Editing tasks needs permission in Odoo (usually the **Project / User** group). Rules from your Odoo modules still apply, and their error messages are shown.
 - **Refresh** reloads the board from Odoo.
+
+### 6. Task Chatter
+The task edit window has a **Chatter** section below the description. It shows the task's log notes, messages and change records (for example `Stage: To Do → Done`), newest first. The 30 newest are loaded; **Load older** fetches more.
+
+- **Log a note**: type it and click **Log note**. It is saved immediately, separately from the window's **Save** button.
+- A note notifies nobody. `@name` is plain text, not a mention.
+- **Edit** appears only on your own log notes that are plain text. A note with formatting, links, mentions, images or change records shows **Edit in Odoo** instead.
+- Notes cannot be deleted, and messages cannot be sent from ChronoFlow.
+- Everything is shown as plain text. Attachments are listed by name and cannot be downloaded here.
+- A note changed in Odoo after it was loaded is not overwritten (to the nearest second, as for tasks).
+- Your Odoo user needs an **email address** to log notes, and write access to the task. Otherwise Odoo's error message is shown.
+
+Odoo does not apply its chatter edit rules to API calls, so ChronoFlow applies the "own plain notes only" rule itself. The API key itself can change more than ChronoFlow offers.
 
 ### Security Notes
 - The API key is stored **unencrypted** in your browser's `localStorage`. Any page served from the same origin (for example any `ryumada.github.io` project) can read it.

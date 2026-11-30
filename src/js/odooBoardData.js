@@ -96,9 +96,11 @@ function decodeEntity(match, entity) {
     return code <= 0x10FFFF ? String.fromCodePoint(code) : match;
 }
 
+export const decodeEntities = (text) => text.replace(/&(#x[0-9a-f]+|#\d+|[a-z]+);/gi, decodeEntity);
+
 /** Plain text of an Odoo HTML description. Insert the result with textContent only. */
 export function htmlToText(html) {
-    return String(html || '')
+    const stripped = String(html || '')
         // Source line breaks mean nothing in HTML, except inside <pre>.
         .split(/(<pre[\s\S]*?<\/pre>)/i)
         .map((part, i) => (i % 2 ? part : part.replace(/\s+/g, ' ')))
@@ -107,8 +109,9 @@ export function htmlToText(html) {
         .replace(/<br\s*\/?>/gi, '\n')
         .replace(/<li[^>]*>/gi, '• ')
         .replace(/<\/(p|div|li|ul|ol|h[1-6]|tr|table|blockquote|pre)>/gi, '\n')
-        .replace(/<[^>]*>/g, '')
-        .replace(/&(#x[0-9a-f]+|#\d+|[a-z]+);/gi, decodeEntity)
+        .replace(/<[^>]*>/g, '');
+
+    return decodeEntities(stripped)
         .replace(/[ \t]*\n[ \t]*/g, '\n')
         .replace(/\n{3,}/g, '\n\n')
         .trim();
