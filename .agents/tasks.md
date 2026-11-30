@@ -173,13 +173,13 @@ File: `src/css/style.css`
 
 File: `README.md`
 
-- [ ] **4.1** Feature bullet: "Odoo Timesheet Sync".
-- [ ] **4.2** Setup section:
+- [x] **4.1** Feature bullet: "Odoo Timesheet Sync".
+- [x] **4.2** Setup section:
   - API key steps (avatar → My Profile → Account Security → New API Key);
   - the nginx snippet from plan §2.1;
   - security note (key in localStorage, shared github.io origin, revoke in Odoo);
   - how the sync follows the History view.
-- [ ] **4.3** Preserve the frontmatter signature.
+- [x] **4.3** Preserve the frontmatter signature.
 
 ---
 

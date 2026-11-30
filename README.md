@@ -24,6 +24,7 @@ You can open the app by visiting this URL: [https://ryumada.github.io/chronoflow
 -   **🌗 Dark & Light Themes**: A stunning UI that adapts to your environment.
 -   **🔊 Auditory Feedback**: Distinct sounds for actions, warnings, and errors. Includes a satisfying "tactile" click for UI interactions.
 -   **☁️ Google Drive Cloud Sync**: Back up and restore tasks and history directly to your private Google Drive (AppData folder). 100% private with no external servers.
+-   **🧾 Odoo Timesheet Sync**: Optionally push completed tasks to Odoo 16 timesheets, with a review step before anything is written.
 -   **🎚️ Master Volume**: Adjustable global volume controls with persistent settings.
 -   **🔒 Privacy First**: All data is stored locally in your browser. Offline-capable with local font hosting.
 -   **🧹 Cleanup Tools**: Manage your data with granular deletion options.
@@ -103,6 +104,72 @@ ChronoFlow uses **Google Identity Services (GIS)** to securely store backups in 
 3. Under **Google Cloud Sync**, expand **Custom OAuth Client ID (Advanced)**.
 4. Paste your Client ID and click **Save**.
 5. Click **Sign in with Google** to connect your account. You can now use **Backup (Upload)** and **Restore (Download)** at any time!
+
+## Odoo Timesheet Sync Setup
+
+ChronoFlow can push completed tasks to **Odoo 16** timesheets. It is a one-way push through Odoo's standard `/jsonrpc` endpoint, so no Odoo module is needed. Your Odoo user must be linked to an employee.
+
+### 1. Create an Odoo API Key
+1. In Odoo, click your avatar and open **My Profile** (or **Preferences**).
+2. Open the **Account Security** tab and click **New API Key**.
+3. Copy the key. Odoo shows it only once. (The developer API keys under General Settings are not this.)
+
+### 2. Allow CORS on `/jsonrpc` (server administrator)
+Odoo does not send CORS headers on `/jsonrpc`, so the reverse proxy in front of it must. This nginx example allows only the listed origins. Replace `http://odoo` with your existing upstream.
+
+```nginx
+# In the http {} context
+map $http_origin $chrono_cors_origin {
+    default "";
+    "https://ryumada.github.io" $http_origin;
+    "http://localhost:8098"     $http_origin;
+}
+
+# In the server {} block of your Odoo site
+location = /jsonrpc {
+    if ($request_method = OPTIONS) {
+        add_header Access-Control-Allow-Origin  $chrono_cors_origin always;
+        add_header Access-Control-Allow-Methods "POST, OPTIONS" always;
+        add_header Access-Control-Allow-Headers "Content-Type" always;
+        add_header Access-Control-Max-Age       86400 always;
+        add_header Vary Origin always;
+        return 204;
+    }
+    add_header Access-Control-Allow-Origin $chrono_cors_origin always;
+    add_header Vary Origin always;
+    proxy_pass http://odoo;   # keep the same proxy_set_header lines as your other locations
+}
+```
+
+Do not add `Access-Control-Allow-Credentials`. ChronoFlow never sends Odoo cookies.
+
+### 3. Connect ChronoFlow
+1. Open ⚙️ **Settings > Odoo Timesheet**.
+2. Enter the Odoo URL, database name, login and API key.
+3. Click **Test & Connect**.
+
+### 4. Link and Sync
+1. Link a task with **Link Odoo task** in its menu, or by clicking its badge. The picker lists open tasks in timesheet-enabled projects; turn off **My tasks** to see more.
+2. Complete the task so it moves to History.
+3. In History, choose Day, Week/Sprint, Month or Year, then click the **Sync to Odoo** button.
+4. Review the lines and click **Push**.
+
+How lines are built:
+- The sync covers the tasks shown in History. Each shown task syncs **all** its days, including days outside the selected period.
+- One timesheet line per task per day (your browser's timezone). The description is the task title; journals are never sent.
+- Time is rounded to the nearest minute. Under a minute counts as 1 minute unless you turn that off in Settings.
+- Syncing again updates the same lines. Deleting a line, or recreating one removed in Odoo, needs your confirmation.
+- Deleting a task or history in ChronoFlow does **not** delete its Odoo timesheet lines.
+
+Badges: **Not linked**, **Linked** (nothing pushed yet), **Synced**, **Changed** (differs from what was pushed).
+
+### Security Notes
+- The API key is stored **unencrypted** in your browser's `localStorage`. Any page served from the same origin (for example any `ryumada.github.io` project) can read it.
+- The key has the same access as your Odoo user and does not expire. If it may have leaked, delete it in **Account Security**.
+- Use an `https://` Odoo URL. Over `http://` the key travels in plain text.
+- Only import or restore data files you trust.
+- The key is never included in the Google Drive backup. **Disconnect** removes it from the browser.
+
 ## License
 
 This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
