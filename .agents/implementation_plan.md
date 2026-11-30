@@ -14,7 +14,7 @@ Goal: a manual, reviewable **one-way push** from ChronoFlow History to Odoo `acc
 
 Non-goals:
 - No custom Odoo module.
-- No creation of Odoo tasks or projects.
+- No creation of Odoo projects. (Task creation from the picker was added after the first release, at the user's request.)
 - No pull of Odoo timesheets back into ChronoFlow.
 - No auto-sync.
 

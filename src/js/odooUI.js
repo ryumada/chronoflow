@@ -1,12 +1,12 @@
 /**
  * @file odooUI.js
- * @description Odoo settings section, task picker and sync review modal
+ * @description Odoo settings section, task picker with task creation, and sync review modal
  * @requires state, odoo, odooSync, tasks, history, ui, audio
  */
 import { state } from './state.js';
 import {
     connect, getOdooConfig, clearOdooConfig, getServerFingerprint, getRoundSubMinute,
-    setRoundSubMinute, searchTasks, existingLineIds
+    setRoundSubMinute, searchTasks, existingLineIds, listProjects, createTask
 } from './odoo.js';
 import { buildSyncPlan, collectStoredLineIds, applySyncPlan } from './odooSync.js';
 import { linkOdooTask, unlinkOdooTask } from './tasks.js';
@@ -119,6 +119,9 @@ let pickerTaskId = null;
 let pickerOnLinked = null;
 let searchTimer = null;
 let searchSeq = 0;
+let pickerSeq = 0; // changes on every open and close, to spot stale responses
+let projectNames = new Map();
+let creating = false;
 
 export function openOdooPicker(taskId, onLinked = null) {
     const task = findTask(taskId);
@@ -132,6 +135,10 @@ export function openOdooPicker(taskId, onLinked = null) {
     $('odooPickerMine').checked = true;
     const isLinked = task.odoo?.taskId && task.odoo.server === getServerFingerprint();
     $('odooPickerUnlinkBtn').classList.toggle('hidden', !isLinked);
+    pickerSeq += 1;
+    $('odooCreateForm').classList.add('hidden');
+    $('odooCreateToggleBtn').classList.remove('hidden');
+    $('odooCreateError').textContent = '';
     $('odooPickerModal').classList.remove('hidden');
     $('odooPickerSearch').focus();
     runSearch();
@@ -140,6 +147,7 @@ export function openOdooPicker(taskId, onLinked = null) {
 export function closeOdooPicker() {
     clearTimeout(searchTimer);
     searchSeq += 1; // drop any in-flight response
+    pickerSeq += 1;
     $('odooPickerModal')?.classList.add('hidden');
     pickerTaskId = null;
     pickerOnLinked = null;
@@ -193,6 +201,83 @@ function handleUnlink() {
     const onLinked = pickerOnLinked;
     closeOdooPicker();
     if (unlinkOdooTask(taskId) && onLinked) onLinked();
+}
+
+/* ---------- Create task ---------- */
+
+export async function showCreateForm() {
+    const task = findTask(pickerTaskId);
+    if (!task) return;
+
+    const seq = pickerSeq;
+    const select = $('odooNewTaskProject');
+    $('odooCreateToggleBtn').classList.add('hidden');
+    $('odooCreateForm').classList.remove('hidden');
+    $('odooNewTaskName').value = task.title;
+    $('odooCreateError').textContent = '';
+    $('odooCreateTaskBtn').disabled = true;
+    projectNames = new Map();
+
+    const placeholder = (text) => {
+        select.innerHTML = '';
+        const option = el('option', '', text);
+        option.value = '';
+        select.appendChild(option);
+        select.value = '';
+    };
+    placeholder('Loading projects...');
+
+    try {
+        const projects = await listProjects();
+        if (seq !== pickerSeq) return;
+        placeholder(projects.length ? 'Choose a project' : 'No timesheet projects found');
+        for (const project of projects) {
+            projectNames.set(String(project.id), project.name);
+            const option = el('option', '', project.name);
+            option.value = String(project.id);
+            select.appendChild(option);
+        }
+        $('odooCreateTaskBtn').disabled = creating || projects.length === 0;
+    } catch (err) {
+        if (seq !== pickerSeq) return;
+        placeholder('Could not load projects');
+        $('odooCreateError').textContent = err.message;
+    }
+}
+
+export async function handleCreateTask() {
+    if (creating) return; // a second click would create a duplicate task in Odoo
+
+    const name = $('odooNewTaskName').value.trim();
+    const projectValue = $('odooNewTaskProject').value;
+    const projectName = projectNames.get(projectValue);
+    if (!name || !projectName) {
+        $('odooCreateError').textContent = 'Enter a task name and choose a project.';
+        return;
+    }
+
+    // Captured now: the picker may be closed or reused while Odoo answers.
+    const seq = pickerSeq;
+    const chronoTaskId = pickerTaskId;
+    const onLinked = pickerOnLinked;
+    const projectId = Number(projectValue);
+
+    creating = true;
+    $('odooCreateTaskBtn').disabled = true;
+    $('odooCreateError').textContent = '';
+    try {
+        const taskId = await createTask({ name, projectId });
+        const linked = linkOdooTask(chronoTaskId, { projectId, taskId, label: `${projectName} / ${name}` });
+        if (seq === pickerSeq) closeOdooPicker();
+        sounds.playSuccess();
+        if (linked && onLinked) onLinked();
+    } catch (err) {
+        if (seq === pickerSeq) $('odooCreateError').textContent = err.message;
+        sounds.playError();
+    } finally {
+        creating = false;
+        $('odooCreateTaskBtn').disabled = false;
+    }
 }
 
 /* ---------- Sync review ---------- */
@@ -374,6 +459,8 @@ export function initOdooUI() {
 
     on('closeOdooPickerBtn', 'click', closeOdooPicker);
     on('odooPickerUnlinkBtn', 'click', handleUnlink);
+    on('odooCreateToggleBtn', 'click', showCreateForm);
+    on('odooCreateTaskBtn', 'click', handleCreateTask);
     on('odooPickerMine', 'change', runSearch);
     on('odooPickerSearch', 'input', () => {
         clearTimeout(searchTimer);

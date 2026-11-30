@@ -594,6 +594,13 @@
                     <span>My tasks</span>
                 </label>
                 <div id="odooPickerResults" class="odoo-results"></div>
+                <button type="button" id="odooCreateToggleBtn" class="btn btn-outline btn-sm">+ Create new task</button>
+                <div id="odooCreateForm" class="odoo-create hidden">
+                    <input type="text" id="odooNewTaskName" class="input-sm" placeholder="Task name" aria-label="New task name" autocomplete="off">
+                    <select id="odooNewTaskProject" class="input-sm" aria-label="Project for the new task"></select>
+                    <button type="button" id="odooCreateTaskBtn" class="btn btn-primary btn-sm">Create in Odoo &amp; link</button>
+                    <p id="odooCreateError" class="odoo-status is-error" role="alert"></p>
+                </div>
                 <button type="button" id="odooPickerUnlinkBtn" class="btn btn-outline btn-sm hidden">Unlink current task</button>
             </div>
         </div>

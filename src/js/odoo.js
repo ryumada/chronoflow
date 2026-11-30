@@ -124,6 +124,23 @@ export async function searchTasks(query, myTasks = true) {
     });
 }
 
+export async function listProjects() {
+    return executeKw('project.project', 'search_read', [[['allow_timesheets', '=', true]]], {
+        fields: ['id', 'name'],
+        order: 'name'
+    });
+}
+
+/** Creates an Odoo task assigned to the connected user, so it shows under "My tasks". */
+export async function createTask({ name, projectId }) {
+    const result = await executeKw('project.task', 'create', [[{
+        name,
+        project_id: projectId,
+        user_ids: [[6, 0, [getOdooConfig()?.uid]]]
+    }]]);
+    return Array.isArray(result) ? result[0] : result;
+}
+
 export async function createLine(vals) {
     const result = await executeKw(LINE_MODEL, 'create', [[vals]]);
     return Array.isArray(result) ? result[0] : result;

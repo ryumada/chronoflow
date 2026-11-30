@@ -117,3 +117,17 @@ test('line helpers return the created id and the set of surviving ids', async ()
     assert.deepEqual(await odoo.existingLineIds([]), new Set());
     assert.equal(mockEnv.fetchCalls.length, 0);
 });
+
+test('listProjects asks for timesheet projects and createTask assigns the task to me', async () => {
+    odoo.saveOdooConfig(CFG);
+
+    mockEnv.fetchHandler = () => reply({ result: [] });
+    await odoo.listProjects();
+    assert.deepEqual(sentParams(0).args[5], [[['allow_timesheets', '=', true]]]);
+
+    mockEnv.fetchCalls.length = 0;
+    mockEnv.fetchHandler = () => reply({ result: [31] });
+    assert.equal(await odoo.createTask({ name: 'New', projectId: 4 }), 31);
+    assert.deepEqual(sentParams(0).args.slice(3, 6),
+        ['project.task', 'create', [[{ name: 'New', project_id: 4, user_ids: [[6, 0, [7]]] }]]]);
+});

@@ -21,6 +21,8 @@ const IDS = [
     'odooConnectBtn', 'odooDisconnectBtn', 'odooStatus', 'odooSyncBtn',
     'odooPickerModal', 'odooPickerTitle', 'odooPickerSearch', 'odooPickerMine',
     'odooPickerResults', 'odooPickerUnlinkBtn',
+    'odooCreateToggleBtn', 'odooCreateForm', 'odooNewTaskName', 'odooNewTaskProject',
+    'odooCreateTaskBtn', 'odooCreateError',
     'odooSyncModal', 'odooSyncRange', 'odooSyncRows', 'odooSyncSummary', 'odooPushBtn',
     'closeOdooSyncBtn', 'cancelOdooSyncBtn'
 ];
@@ -118,4 +120,47 @@ test('connect never sends the saved API key to a different server', async () => 
 
     assert.equal(mockEnv.fetchCalls.length, 0);
     assert.match($('odooStatus').textContent, /Fill in/);
+});
+
+test('creating a task from the picker creates it once and links it', async () => {
+    state.history = [doneTask()];
+    const calls = mockOdoo(call => {
+        if (call.model === 'project.project') return [{ id: 4, name: 'Proj' }];
+        return call.method === 'create' ? [31] : [];
+    });
+    const creates = () => calls.filter(c => c.method === 'create').length;
+
+    ui.openOdooPicker('h1');
+    await ui.showCreateForm();
+    assert.equal($('odooNewTaskName').value, 'Done');
+
+    await ui.handleCreateTask(); // no project chosen yet
+    assert.equal(creates(), 0);
+    assert.match($('odooCreateError').textContent, /choose a project/);
+
+    $('odooNewTaskProject').value = '4';
+    await Promise.all([ui.handleCreateTask(), ui.handleCreateTask()]);
+
+    assert.equal(creates(), 1);
+    assert.deepEqual(state.history[0].odoo,
+        { server: SERVER, projectId: 4, taskId: 31, label: 'Proj / Done', lines: {} });
+});
+
+test('a failed task creation shows the Odoo error and links nothing', async () => {
+    state.history = [doneTask()];
+    mockEnv.fetchHandler = (url, options) => {
+        const { args } = JSON.parse(options.body).params;
+        const payload = args[4] === 'create'
+            ? { error: { data: { message: 'You are not allowed to create tasks' } } }
+            : { result: args[3] === 'project.project' ? [{ id: 4, name: 'Proj' }] : [] };
+        return { ok: true, status: 200, json: async () => payload };
+    };
+
+    ui.openOdooPicker('h1');
+    await ui.showCreateForm();
+    $('odooNewTaskProject').value = '4';
+    await ui.handleCreateTask();
+
+    assert.match($('odooCreateError').textContent, /not allowed/);
+    assert.equal(state.history[0].odoo, undefined);
 });
