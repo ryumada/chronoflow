@@ -1012,6 +1012,8 @@ body.light-mode select.priority-select:has(option[value="low"]:checked) {
 .odoo-status.is-error, .odoo-note.is-error { color: var(--accent-danger); }
 
 .odoo-picker-modal { max-width: 440px; }
+.odoo-stage-filter summary { font-size: 0.85rem; color: var(--text-secondary); cursor: pointer; }
+.odoo-stage-filter .odoo-checklist { height: auto; max-height: 8rem; margin-top: 0.4rem; }
 .odoo-create { display: flex; flex-direction: column; gap: 0.5rem; padding-top: 0.5rem; border-top: 1px solid var(--border); }
 .odoo-results { display: flex; flex-direction: column; gap: 0.25rem; min-height: 120px; max-height: 320px; overflow-y: auto; }
 .odoo-option {

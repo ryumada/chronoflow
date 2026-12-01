@@ -6,7 +6,8 @@
 import { state } from './state.js';
 import {
     connect, getOdooConfig, clearOdooConfig, getServerFingerprint, getRoundSubMinute,
-    setRoundSubMinute, searchTasks, existingLineIds, listProjects, createTask, listMyOpenTasks
+    setRoundSubMinute, searchTasks, existingLineIds, listProjects, createTask, listMyOpenTasks,
+    listTimesheetStages
 } from './odoo.js';
 import { buildSyncPlan, collectStoredLineIds, applySyncPlan } from './odooSync.js';
 import { suggestTask } from './odooMatch.js';
@@ -16,6 +17,7 @@ import { renderTasks } from './ui.js';
 import { sounds } from './audio.js';
 
 const SEARCH_DEBOUNCE_MS = 300;
+const HIDDEN_STAGE = /\bdelivered\b/i; // unticked in the picker until you tick it
 const OP_LABELS = {
     create: 'Create',
     write: 'Update',
@@ -127,6 +129,8 @@ let searchSeq = 0;
 let pickerSeq = 0; // changes on every open and close, to spot stale responses
 let projectNames = new Map();
 let creating = false;
+let pickerStages = new Map(); // stage name in lower case -> { name, ids, shown }
+let stagesReady = Promise.resolve();
 
 /** Opens the picker for one ChronoFlow task id, or for several that get the same Odoo task. */
 export function openOdooPicker(taskIds, onLinked = null) {
@@ -149,6 +153,8 @@ export function openOdooPicker(taskIds, onLinked = null) {
     $('odooCreateError').textContent = '';
     $('odooPickerModal').classList.remove('hidden');
     $('odooPickerSearch').focus();
+    $('odooPickerStages').open = false;
+    stagesReady = loadPickerStages();
     runSearch();
 }
 
@@ -161,6 +167,56 @@ export function closeOdooPicker() {
     pickerOnLinked = null;
 }
 
+const excludedStageIds = () =>
+    [...pickerStages.values()].filter(stage => !stage.shown).flatMap(stage => stage.ids);
+
+function showStageSummary() {
+    const hidden = [...pickerStages.values()].filter(stage => !stage.shown).length;
+    $('odooPickerStagesSummary').textContent = hidden ? `Stages (${hidden} hidden)` : 'Stages';
+}
+
+function renderStageFilter() {
+    const list = $('odooPickerStageList');
+    list.innerHTML = '';
+    for (const stage of pickerStages.values()) {
+        const row = el('label', 'odoo-check');
+        const box = el('input');
+        box.type = 'checkbox';
+        box.checked = stage.shown;
+        box.onchange = () => {
+            stage.shown = box.checked;
+            showStageSummary();
+            runSearch();
+        };
+        row.appendChild(box);
+        row.appendChild(el('span', '', stage.name));
+        list.appendChild(row);
+    }
+    showStageSummary();
+}
+
+/** Stages belong to projects: the same name in several projects is one choice. */
+async function loadPickerStages() {
+    const seq = pickerSeq;
+    pickerStages = new Map();
+    renderStageFilter();
+    try {
+        const stages = await listTimesheetStages();
+        if (seq !== pickerSeq) return;
+        for (const { id, name } of stages) {
+            const key = name.trim().toLowerCase();
+            if (!pickerStages.has(key)) {
+                pickerStages.set(key, { name, ids: [], shown: !HIDDEN_STAGE.test(name) });
+            }
+            pickerStages.get(key).ids.push(id);
+        }
+        renderStageFilter();
+    } catch (err) {
+        // The search still works, without the stage filter.
+        if (seq === pickerSeq) $('odooPickerStagesSummary').textContent = `Stages not loaded: ${err.message}`;
+    }
+}
+
 export async function runSearch() {
     const list = $('odooPickerResults');
     const seq = ++searchSeq;
@@ -168,11 +224,15 @@ export async function runSearch() {
     list.appendChild(el('p', 'odoo-note', 'Searching...'));
 
     try {
-        const results = await searchTasks($('odooPickerSearch').value, $('odooPickerMine').checked);
+        await stagesReady;
+        if (seq !== searchSeq) return;
+        const excluded = excludedStageIds();
+        const results = await searchTasks($('odooPickerSearch').value, $('odooPickerMine').checked, excluded);
         if (seq !== searchSeq) return;
         list.innerHTML = '';
         if (results.length === 0) {
-            list.appendChild(el('p', 'odoo-note', 'No open tasks found. Try turning off "My tasks".'));
+            const hint = excluded.length ? ' or showing more stages' : '';
+            list.appendChild(el('p', 'odoo-note', `No open tasks found. Try turning off "My tasks"${hint}.`));
             return;
         }
         for (const result of results) {

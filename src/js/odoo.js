@@ -108,7 +108,7 @@ export async function connect({ url, db, login, apiKey }) {
     };
 }
 
-export async function searchTasks(query, myTasks = true) {
+export async function searchTasks(query, myTasks = true, excludedStageIds = []) {
     const q = String(query || '').trim();
     const domain = [
         ['allow_timesheets', '=', true],
@@ -116,11 +116,21 @@ export async function searchTasks(query, myTasks = true) {
         '|', ['name', 'ilike', q], ['project_id.name', 'ilike', q]
     ];
     if (myTasks) domain.push(['user_ids', 'in', [getOdooConfig()?.uid]]);
+    // Odoo keeps tasks without a stage in a "not in" result.
+    if (excludedStageIds.length) domain.push(['stage_id', 'not in', excludedStageIds]);
 
     return executeKw('project.task', 'search_read', [domain], {
         fields: ['id', 'name', 'project_id'],
         limit: 20,
         order: 'project_id, name'
+    });
+}
+
+/** Stages of every project that takes timesheets. */
+export async function listTimesheetStages() {
+    return executeKw('project.task.type', 'search_read', [[['project_ids.allow_timesheets', '=', true]]], {
+        fields: ['id', 'name'],
+        order: 'sequence, id'
     });
 }
 

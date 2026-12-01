@@ -21,6 +21,7 @@ const IDS = [
     'odooConnectBtn', 'odooDisconnectBtn', 'odooStatus', 'odooSyncBtn',
     'odooPickerModal', 'odooPickerTitle', 'odooPickerSearch', 'odooPickerMine',
     'odooPickerResults', 'odooPickerUnlinkBtn',
+    'odooPickerStages', 'odooPickerStagesSummary', 'odooPickerStageList',
     'odooCreateToggleBtn', 'odooCreateForm', 'odooNewTaskName', 'odooNewTaskProject',
     'odooCreateTaskBtn', 'odooCreateError',
     'odooSyncModal', 'odooSyncRange', 'odooSyncRows', 'odooSyncSummary', 'odooPushBtn',
@@ -302,4 +303,34 @@ test('failing to load suggestions still shows the review list', async () => {
 
     assert.equal(boxes().length, 1);
     assert.equal(accepts().length, 0);
+});
+
+test('the picker hides delivered stages until you tick them', async () => {
+    state.history = [doneTask()];
+    const domains = [];
+    mockEnv.fetchHandler = (url, options) => {
+        const args = JSON.parse(options.body).params.args;
+        if (args[3] === 'project.task') domains.push(args[5][0]);
+        const result = args[3] === 'project.task.type'
+            ? [{ id: 1, name: 'To Do' }, { id: 2, name: 'Delivered' }, { id: 3, name: 'delivered ' }]
+            : [];
+        return { ok: true, status: 200, json: async () => ({ result }) };
+    };
+    const excluded = () => domains.at(-1).find(term => term[0] === 'stage_id')?.[2];
+
+    ui.openOdooPicker('h1');
+    await ui.runSearch();
+
+    assert.deepEqual(excluded(), [2, 3]);
+    assert.equal($('odooPickerStagesSummary').textContent, 'Stages (1 hidden)');
+    assert.match($('odooPickerResults').children[0].textContent, /showing more stages/);
+
+    const delivered = $('odooPickerStageList').children[1].children[0];
+    assert.equal(delivered.checked, false);
+    tick(delivered);
+    await settle();
+
+    assert.equal(excluded(), undefined);
+    assert.equal($('odooPickerStagesSummary').textContent, 'Stages');
+    ui.closeOdooPicker();
 });

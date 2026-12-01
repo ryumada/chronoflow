@@ -151,6 +151,7 @@ Do not add `Access-Control-Allow-Credentials`. ChronoFlow never sends Odoo cooki
 
 ### 4. Link and Sync
 1. Link a task with **Link Odoo task** in its menu, or by clicking its badge. The picker lists open tasks in timesheet-enabled projects; turn off **My tasks** to see more.
+   - Open **Stages** in the picker to choose which stages are listed. Stages whose name contains `Delivered` are hidden each time you open the picker; tick them to show their tasks. The same stage name in several projects is one choice.
    - No suitable task? Click **+ Create new task** in the picker, choose a project and click **Create in Odoo & link**. The task is assigned to you. Your Odoo user needs permission to create tasks.
 2. Complete the task so it moves to History.
 3. In History, choose Day, Week/Sprint, Month or Year, then click the **Sync to Odoo** button.
