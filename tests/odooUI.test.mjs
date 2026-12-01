@@ -10,7 +10,7 @@ import { installMockEnv, resetMockEnv, registerElement, createMockElement, mockE
 installMockEnv();
 
 const ui = await import('../src/js/odooUI.js');
-const { renderOdooBadge } = await import('../src/js/ui.js');
+const { renderOdooBadge, renderOdooMenuItem } = await import('../src/js/ui.js');
 const { deleteTask } = await import('../src/js/tasks.js');
 const { state } = await import('../src/js/state.js');
 
@@ -19,6 +19,7 @@ const CFG = { url: 'https://erp.example.com', db: 'prod', login: 'me', apiKey: '
 const IDS = [
     'odooUrlInput', 'odooDbInput', 'odooLoginInput', 'odooApiKeyInput', 'odooRoundInput',
     'odooConnectBtn', 'odooDisconnectBtn', 'odooStatus', 'odooSyncBtn',
+    'odooEnabledInput', 'odooSettingsBody', 'odooBoardBtn',
     'odooPickerModal', 'odooPickerTitle', 'odooPickerSearch', 'odooPickerMine',
     'odooPickerResults', 'odooPickerUnlinkBtn', 'odooPickerEditBtn',
     'odooPickerStages', 'odooPickerStagesSummary', 'odooPickerStageList',
@@ -354,4 +355,30 @@ test('a linked task can be edited from the picker', async () => {
     assert.equal($('odooPickerModal').classList.contains('hidden'), true);
     assert.equal($('odooEditorModal').classList.contains('hidden'), false);
     assert.ok(calls.some(c => c.model === 'project.task' && c.method === 'read'));
+});
+
+test('switching Odoo off removes its actions and keeps the connection and links', () => {
+    state.history = [doneTask(linked())];
+    ui.fillOdooSettings();
+    assert.equal($('odooEnabledInput').checked, true);
+
+    ui.toggleOdoo(false);
+
+    assert.equal(renderOdooBadge(state.history[0]), '');
+    assert.equal(renderOdooMenuItem(state.history[0]), '');
+    for (const id of ['odooSyncBtn', 'odooBoardBtn', 'odooSettingsBody']) {
+        assert.equal($(id).classList.contains('hidden'), true, id);
+    }
+    assert.equal(state.history[0].odoo.taskId, 10);
+    assert.ok(localStorage.getItem('chrono_odoo_config'));
+    ui.fillOdooSettings();
+    assert.equal($('odooEnabledInput').checked, false);
+
+    ui.toggleOdoo(true);
+
+    assert.match(renderOdooBadge(state.history[0]), /Linked/);
+    assert.match(renderOdooMenuItem(state.history[0]), /Edit Odoo task/);
+    for (const id of ['odooSyncBtn', 'odooBoardBtn', 'odooSettingsBody']) {
+        assert.equal($(id).classList.contains('hidden'), false, id);
+    }
 });

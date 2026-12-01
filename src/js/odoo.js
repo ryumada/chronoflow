@@ -6,6 +6,7 @@
 
 const CONFIG_KEY = 'chrono_odoo_config';
 const ROUND_KEY = 'chrono_odoo_round_sub_minute';
+const ENABLED_KEY = 'chrono_odoo_enabled';
 const LINE_MODEL = 'account.analytic.line';
 
 let rpcId = 0;
@@ -34,6 +35,15 @@ export function saveOdooConfig(cfg) {
 
 export function clearOdooConfig() {
     localStorage.removeItem(CONFIG_KEY);
+}
+
+/** Off hides every Odoo action. The connection and task links are kept. */
+export function isOdooEnabled() {
+    return localStorage.getItem(ENABLED_KEY) !== 'false';
+}
+
+export function setOdooEnabled(enabled) {
+    localStorage.setItem(ENABLED_KEY, String(Boolean(enabled)));
 }
 
 export function getRoundSubMinute() {

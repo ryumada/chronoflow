@@ -5,7 +5,7 @@
  */
 import { state } from './state.js';
 import { formatTime, formatDate, getTaskDuration, escapeHtml, escapeJsArg } from './utils.js';
-import { getServerFingerprint, getRoundSubMinute } from './odoo.js';
+import { getServerFingerprint, getRoundSubMinute, isOdooEnabled } from './odoo.js';
 import { getSyncStatus } from './odooSync.js';
 import { sounds } from './audio.js';
 import { saveData } from './persistence.js';
@@ -15,10 +15,10 @@ import { showAlert } from './dialog.js';
 
 const ODOO_STATUS_LABELS = { linked: 'Linked', synced: 'Synced', changed: 'Changed' };
 
-/** Link and sync state of a task. Empty while Odoo is not connected. */
+/** Link and sync state of a task. Empty while Odoo is off or not connected. */
 export function renderOdooBadge(task) {
     const fingerprint = getServerFingerprint();
-    if (!fingerprint) return '';
+    if (!fingerprint || !isOdooEnabled()) return '';
 
     const status = getSyncStatus(task, fingerprint, getRoundSubMinute());
     const text = status === 'unlinked'
@@ -29,7 +29,7 @@ export function renderOdooBadge(task) {
 
 export function renderOdooMenuItem(task) {
     const fingerprint = getServerFingerprint();
-    if (!fingerprint) return '';
+    if (!fingerprint || !isOdooEnabled()) return '';
 
     const linked = task.odoo?.taskId && task.odoo.server === fingerprint;
     const edit = linked

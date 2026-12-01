@@ -1248,6 +1248,8 @@ body.light-mode select.priority-select:has(option[value="low"]:checked) {
 .odoo-switch:checked::after { background: white; transform: translateX(1rem); }
 .odoo-switch:focus-visible { outline: 2px solid var(--accent-primary); outline-offset: 2px; }
 
+#odooEnabledInput:checked { border-color: var(--accent-primary); background: var(--accent-primary); }
+
 /* Message Dialog */
 #alertModal { z-index: 1100; --alert: var(--accent-primary); }
 #alertModal.is-success { --alert: var(--accent-success); }

@@ -496,22 +496,27 @@
                     </div>
                 </div>
 
-                <!-- Odoo Timesheet Card -->
+                <!-- Odoo Integration Card -->
                 <div class="setting-item odoo-card">
-                    <div class="setting-label"><span>Odoo Timesheet</span></div>
-                    <input type="url" id="odooUrlInput" class="input-sm" placeholder="https://erp.example.com" aria-label="Odoo URL">
-                    <input type="text" id="odooDbInput" class="input-sm" placeholder="Database" aria-label="Odoo database">
-                    <input type="text" id="odooLoginInput" class="input-sm" placeholder="Login (email)" aria-label="Odoo login" autocomplete="off">
-                    <input type="password" id="odooApiKeyInput" class="input-sm" placeholder="API Key" aria-label="Odoo API key" autocomplete="new-password">
-                    <label class="odoo-check">
-                        <input type="checkbox" id="odooRoundInput" checked>
-                        <span>Round sub-minute lines up to 1 min</span>
-                    </label>
-                    <div class="odoo-card-actions">
-                        <button type="button" id="odooConnectBtn" class="btn btn-primary btn-sm">Test &amp; Connect</button>
-                        <button type="button" id="odooDisconnectBtn" class="btn btn-outline btn-sm hidden">Disconnect</button>
+                    <div class="setting-label">
+                        <label for="odooEnabledInput">Odoo Integration</label>
+                        <input type="checkbox" id="odooEnabledInput" class="odoo-switch" role="switch" checked>
                     </div>
-                    <p id="odooStatus" class="odoo-status" role="status">Not connected.</p>
+                    <div id="odooSettingsBody" class="odoo-card">
+                        <input type="url" id="odooUrlInput" class="input-sm" placeholder="https://erp.example.com" aria-label="Odoo URL">
+                        <input type="text" id="odooDbInput" class="input-sm" placeholder="Database" aria-label="Odoo database">
+                        <input type="text" id="odooLoginInput" class="input-sm" placeholder="Login (email)" aria-label="Odoo login" autocomplete="off">
+                        <input type="password" id="odooApiKeyInput" class="input-sm" placeholder="API Key" aria-label="Odoo API key" autocomplete="new-password">
+                        <label class="odoo-check">
+                            <input type="checkbox" id="odooRoundInput" checked>
+                            <span>Round sub-minute lines up to 1 min</span>
+                        </label>
+                        <div class="odoo-card-actions">
+                            <button type="button" id="odooConnectBtn" class="btn btn-primary btn-sm">Test &amp; Connect</button>
+                            <button type="button" id="odooDisconnectBtn" class="btn btn-outline btn-sm hidden">Disconnect</button>
+                        </div>
+                        <p id="odooStatus" class="odoo-status" role="status">Not connected.</p>
+                    </div>
                 </div>
 
                 <div class="setting-item">

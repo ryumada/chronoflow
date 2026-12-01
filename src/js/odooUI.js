@@ -7,7 +7,7 @@ import { state } from './state.js';
 import {
     connect, getOdooConfig, clearOdooConfig, getServerFingerprint, getRoundSubMinute,
     setRoundSubMinute, searchTasks, existingLineIds, listProjects, createTask, listMyOpenTasks,
-    listTimesheetStages
+    listTimesheetStages, isOdooEnabled, setOdooEnabled
 } from './odoo.js';
 import { buildSyncPlan, collectStoredLineIds, applySyncPlan } from './odooSync.js';
 import { suggestTask } from './odooMatch.js';
@@ -46,7 +46,8 @@ export function formatMinutes(minutes) {
 }
 
 function showConnectedButtons() {
-    for (const id of ['odooSyncBtn', 'odooBoardBtn']) $(id)?.classList.toggle('hidden', !getOdooConfig());
+    const shown = isOdooEnabled() && Boolean(getOdooConfig());
+    for (const id of ['odooSyncBtn', 'odooBoardBtn']) $(id)?.classList.toggle('hidden', !shown);
 }
 
 function refreshViews() {
@@ -74,9 +75,18 @@ export function fillOdooSettings() {
     $('odooApiKeyInput').value = '';
     $('odooApiKeyInput').placeholder = cfg ? 'Saved. Type to replace.' : 'API Key';
     $('odooRoundInput').checked = getRoundSubMinute();
+    $('odooEnabledInput').checked = isOdooEnabled();
+    $('odooSettingsBody').classList.toggle('hidden', !isOdooEnabled());
     $('odooDisconnectBtn').classList.toggle('hidden', !cfg);
     if (cfg) setStatus(`Connected as ${cfg.login} (Odoo ${cfg.serverVersion})`, 'ok');
     else setStatus('Not connected.');
+}
+
+export function toggleOdoo(enabled) {
+    setOdooEnabled(enabled);
+    // Only show or hide: refilling the form would drop what is typed but not yet saved.
+    $('odooSettingsBody').classList.toggle('hidden', !enabled);
+    refreshViews();
 }
 
 export async function handleConnect() {
@@ -629,6 +639,7 @@ export function initOdooUI() {
     const on = (id, type, handler) => $(id)?.addEventListener(type, handler);
     const onBackdrop = (id, close) => on(id, 'click', (e) => { if (e.target.id === id) close(); });
 
+    on('odooEnabledInput', 'change', (e) => toggleOdoo(e.target.checked));
     on('odooConnectBtn', 'click', handleConnect);
     on('odooDisconnectBtn', 'click', handleDisconnect);
     on('odooRoundInput', 'change', (e) => {

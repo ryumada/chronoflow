@@ -149,6 +149,8 @@ Do not add `Access-Control-Allow-Credentials`. ChronoFlow never sends Odoo cooki
 2. Enter the Odoo URL, database name, login and API key.
 3. Click **Test & Connect**.
 
+The **Odoo Integration** switch in Settings turns it off: task badges, **Link Odoo task** and **Edit Odoo task**, **Sync to Odoo** and the task board button are hidden. Your connection and task links are kept, and return when you switch it on.
+
 ### 4. Link and Sync
 1. Link a task with **Link Odoo task** in its menu, or by clicking its badge. The picker lists open tasks in timesheet-enabled projects; turn off **My tasks** to see more.
    - Open **Stages** in the picker to choose which stages are listed. Stages whose name contains `Delivered` are hidden each time you open the picker; tick them to show their tasks. The same stage name in several projects is one choice.
