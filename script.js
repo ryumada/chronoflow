@@ -1,7 +1,7 @@
 /**
  * @file script.js
  * @description Main entry point for ChronoFlow
- * @requires state, ui, theme, persistence, tasks, audio, history, journal, utils, sync, odooUI, odooBoard, dialog
+ * @requires state, ui, theme, persistence, tasks, audio, history, journal, utils, sync, odooUI, odooBoard, dialog, loader
  */
 import { state } from './src/js/state.js';
 import { loadData, saveData } from './src/js/persistence.js';
@@ -12,6 +12,7 @@ import { addTask, playTask, generateTasksReport, copyTasksToClipboard } from './
 import { sounds } from './src/js/audio.js';
 import { closeJournalModal, addJournal, copyJournalToClipboard } from './src/js/journal.js';
 import { showAlert, showConfirm } from './src/js/dialog.js';
+import { showLoading } from './src/js/loader.js';
 import { getTaskDuration, formatTime, formatDate } from './src/js/utils.js';
 import {
     getSavedUser,
@@ -428,7 +429,7 @@ document.addEventListener('DOMContentLoaded', () => {
         btnCloudBackup.addEventListener('click', async () => {
             try {
                 btnCloudBackup.disabled = true;
-                btnCloudBackup.textContent = 'Uploading...';
+                showLoading(btnCloudBackup, 'Uploading...');
                 const meta = await googleUploadBackup();
                 const user = getSavedUser();
                 updateGoogleSyncUI(user, meta);
@@ -468,7 +469,7 @@ document.addEventListener('DOMContentLoaded', () => {
         btnCloudRestore.addEventListener('click', async () => {
             try {
                 btnCloudRestore.disabled = true;
-                btnCloudRestore.textContent = 'Checking...';
+                showLoading(btnCloudRestore, 'Checking...');
                 const { data, meta } = await googleDownloadBackup();
                 pendingCloudRestoreData = data;
 

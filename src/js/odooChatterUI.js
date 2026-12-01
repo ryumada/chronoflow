@@ -1,7 +1,7 @@
 /**
  * @file odooChatterUI.js
  * @description Chatter section of the Odoo task edit window: read, log a note, edit own notes
- * @requires odoo, odooChatter, utils, audio, dialog
+ * @requires odoo, odooChatter, utils, audio, dialog, loader
  */
 import { getMyPartnerId, listMessages, postNote } from './odoo.js';
 import {
@@ -11,6 +11,7 @@ import {
 import { formatDate } from './utils.js';
 import { sounds } from './audio.js';
 import { showConfirm } from './dialog.js';
+import { showLoading } from './loader.js';
 
 const $ = (id) => document.getElementById(id);
 
@@ -68,7 +69,8 @@ export async function openChatter(taskId, lang) {
     chat.taskId = taskId;
     chat.lang = lang;
     $('odooNoteBtn').disabled = busy;
-    setStatus('Loading chatter...');
+    setStatus('');
+    showLoading($('odooChatterStatus'), 'Loading chatter...', '1.5rem');
 
     try {
         const [partnerId, page] = await Promise.all([getMyPartnerId(), listMessages(taskId, null, lang)]);
@@ -207,7 +209,8 @@ export async function logNote() {
     const mine = seq;
     busy = true;
     $('odooNoteBtn').disabled = true;
-    setStatus('Saving note...');
+    setStatus('');
+    showLoading($('odooChatterStatus'), 'Saving note...', '1.5rem');
     let posted = false;
     try {
         await postNote(chat.taskId, html);

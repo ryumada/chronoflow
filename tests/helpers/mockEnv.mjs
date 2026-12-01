@@ -612,6 +612,9 @@ export function installMockEnv() {
         createElement(tag) {
             return new MockElement(tag);
         },
+        createElementNS(_namespace, tag) {
+            return new MockElement(tag);
+        },
         querySelector(selector) {
             return mockEnv._root ? mockEnv._root.querySelector(selector) : null;
         },

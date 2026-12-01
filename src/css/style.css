@@ -1029,6 +1029,12 @@ body.light-mode select.priority-select:has(option[value="low"]:checked) {
 .odoo-status.is-warn { color: var(--accent-warning); }
 .odoo-status.is-error, .odoo-note.is-error { color: var(--accent-danger); }
 
+/* Material 3 loading indicator (src/js/loader.js) */
+.m3-loader { display: inline-flex; flex-shrink: 0; vertical-align: middle; color: var(--accent-primary); }
+.m3-loader svg { width: 100%; height: 100%; }
+.btn .m3-loader { color: inherit; }
+.odoo-note.is-loading, #odooBoardNotice { text-align: center; }
+
 .odoo-picker-modal { max-width: 440px; }
 .odoo-stage-filter summary { font-size: 0.85rem; color: var(--text-secondary); cursor: pointer; }
 .odoo-stage-filter .odoo-checklist { height: auto; max-height: 8rem; margin-top: 0.4rem; }

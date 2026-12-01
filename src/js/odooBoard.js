@@ -1,7 +1,7 @@
 /**
  * @file odooBoard.js
  * @description Odoo task board (drag between stages) and task edit window
- * @requires state, odoo, odooBoardData, odooSync, odooChatterUI, persistence, audio, dialog
+ * @requires state, odoo, odooBoardData, odooSync, odooChatterUI, persistence, audio, dialog, loader
  */
 import { state } from './state.js';
 import {
@@ -14,6 +14,7 @@ import { openChatter, resetChatter, isChatterBusy, isChatterDirty, initOdooChatt
 import { saveData } from './persistence.js';
 import { sounds } from './audio.js';
 import { showConfirm } from './dialog.js';
+import { showLoading } from './loader.js';
 
 const PROJECT_KEY = 'chrono_odoo_board_project';
 
@@ -70,7 +71,8 @@ export async function openOdooBoard() {
     $('odooBoardMine').checked = true;
     $('odooBoardModal').classList.remove('hidden');
     renderBoard();
-    setNotice('Loading...');
+    setNotice('');
+    showLoading($('odooBoardNotice'), 'Loading...', '2rem');
 
     try {
         const lang = await getUserLang();
@@ -109,7 +111,8 @@ export async function loadBoard() {
         setNotice('Choose a project.');
         return;
     }
-    setNotice('Loading...');
+    setNotice('');
+    showLoading($('odooBoardNotice'), 'Loading...', '2rem');
 
     try {
         const [stages, tasks] = await Promise.all([
@@ -308,7 +311,7 @@ export async function openOdooEditor(taskId) {
     editor = null;
     resetChatter();
     $('odooEditorForm').classList.add('hidden');
-    $('odooEditError').textContent = 'Loading...';
+    showLoading($('odooEditError'), 'Loading...', '2rem');
     $('odooEditSaveBtn').disabled = true;
     $('odooEditorModal').classList.remove('hidden');
 
@@ -502,7 +505,7 @@ export async function saveEditor() {
 
     editorSaving = true;
     $('odooEditSaveBtn').disabled = true;
-    $('odooEditError').textContent = 'Saving...';
+    showLoading($('odooEditError'), 'Saving...', '1.5rem');
     let outcome = null;
     try {
         await saveChanges([{ id: task.id, writeDate: task.write_date, vals }],

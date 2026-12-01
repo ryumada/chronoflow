@@ -1,7 +1,7 @@
 /**
  * @file odooUI.js
  * @description Odoo settings section, task picker with task creation, and sync review modal
- * @requires state, odoo, odooSync, odooMatch, odooBoard, tasks, history, ui, audio
+ * @requires state, odoo, odooSync, odooMatch, odooBoard, tasks, history, ui, audio, loader
  */
 import { state } from './state.js';
 import {
@@ -16,6 +16,7 @@ import { linkOdooTask, unlinkOdooTask } from './tasks.js';
 import { getVisibleHistory, renderHistory } from './history.js';
 import { renderTasks } from './ui.js';
 import { sounds } from './audio.js';
+import { createM3Loader, showLoading } from './loader.js';
 
 const SEARCH_DEBOUNCE_MS = 300;
 const HIDDEN_STAGE = /\bdelivered\b/i; // unticked in the picker until you tick it
@@ -35,6 +36,12 @@ function el(tag, className = '', text = '') {
     if (className) node.className = className;
     if (text) node.textContent = text;
     return node;
+}
+
+function loadingNote(label) {
+    const note = el('p', 'odoo-note is-loading');
+    note.appendChild(createM3Loader({ label, size: '2rem' }));
+    return note;
 }
 
 const activeView = () => document.querySelector('.tab-btn.active')?.dataset.view || 'day';
@@ -108,7 +115,8 @@ export async function handleConnect() {
 
     const button = $('odooConnectBtn');
     button.disabled = true;
-    setStatus('Connecting...');
+    setStatus('');
+    showLoading($('odooStatus'), 'Connecting...');
     try {
         const info = await connect(input);
         fillOdooSettings();
@@ -233,7 +241,7 @@ export async function runSearch() {
     const list = $('odooPickerResults');
     const seq = ++searchSeq;
     list.innerHTML = '';
-    list.appendChild(el('p', 'odoo-note', 'Searching...'));
+    list.appendChild(loadingNote('Searching...'));
 
     try {
         await stagesReady;
@@ -406,7 +414,7 @@ async function loadPlan() {
     const list = $('odooSyncRows');
     syncRows = [];
     list.innerHTML = '';
-    list.appendChild(el('p', 'odoo-note', 'Checking Odoo...'));
+    list.appendChild(loadingNote('Checking Odoo...'));
     $('odooBulkBar').classList.add('hidden');
     $('odooSyncSummary').textContent = '';
     $('odooPushBtn').disabled = true;
