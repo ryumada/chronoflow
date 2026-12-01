@@ -410,3 +410,18 @@ test('priority toggle writes only when it changes and keeps higher levels', asyn
     assert.deepEqual(await saveWith('3', false), [{ priority: '0' }]);
     assert.deepEqual(await saveWith('0', false), []);
 });
+
+test('Ctrl+Enter or Cmd+Enter logs the note, Enter alone does not', async () => {
+    await ui.openOdooEditor(11);
+    chatterUI.initOdooChatter();
+    const press = async (keys) => {
+        $('odooNoteInput').value = 'quick note';
+        $('odooNoteInput').dispatchEvent({ type: 'keydown', ...keys });
+        await new Promise(resolve => setTimeout(resolve, 10));
+        return posted.length;
+    };
+
+    assert.equal(await press({ key: 'Enter' }), 0);
+    assert.equal(await press({ key: 'Enter', ctrlKey: true }), 1);
+    assert.equal(await press({ key: 'Enter', metaKey: true }), 2);
+});

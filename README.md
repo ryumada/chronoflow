@@ -197,7 +197,7 @@ ChronoFlow does not overwrite a task that changed in Odoo after it was loaded. I
 ### 6. Task Chatter
 The task edit window has a **Chatter** section below the description. It shows the task's log notes, messages and change records (for example `Stage: To Do → Done`), newest first. The 30 newest are loaded; **Load older** fetches more.
 
-- **Log a note**: type it and click **Log note**. It is saved immediately, separately from the window's **Save** button.
+- **Log a note**: type it and click **Log note**, or press `Ctrl+Enter` (`Cmd+Enter` on macOS). `Enter` alone adds a new line. It is saved immediately, separately from the window's **Save** button.
 - A note notifies nobody. `@name` is plain text, not a mention.
 - **Edit** appears only on your own log notes that are plain text. A note with formatting, links, mentions, images or change records shows **Edit in Odoo** instead.
 - Notes cannot be deleted, and messages cannot be sent from ChronoFlow.

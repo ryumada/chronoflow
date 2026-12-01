@@ -305,5 +305,11 @@ export async function saveEdit(messageId) {
 
 export function initOdooChatter() {
     $('odooNoteBtn')?.addEventListener('click', logNote);
+    $('odooNoteInput')?.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) {
+            e.preventDefault();
+            logNote();
+        }
+    });
     $('odooChatterMoreBtn')?.addEventListener('click', loadOlder);
 }
