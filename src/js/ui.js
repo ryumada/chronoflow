@@ -130,25 +130,31 @@ export function renderTasks(newTaskId = null) {
                             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path></svg>
                             Edit Name
                         </button>
-                        <button onclick="openChunkTimeModal('${jsId}')" class="task-menu-item">
-                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                                <circle cx="6" cy="6" r="3"></circle>
-                                <circle cx="6" cy="18" r="3"></circle>
-                                <line x1="20" y1="4" x2="8.12" y2="15.88"></line>
-                                <line x1="14.47" y1="14.48" x2="20" y2="20"></line>
-                                <line x1="8.12" y1="8.12" x2="12" y2="12"></line>
-                            </svg>
-                            Chunk Time
-                        </button>
-                        ${renderOdooMenuItem(task)}
-                        <button onclick="deleteTask('${jsId}')" class="task-menu-item danger">
-                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg>
-                            Delete
-                        </button>
                         <button onclick="stopTask('${jsId}')" class="task-menu-item">
                             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"></polyline></svg>
                             Complete
                         </button>
+                        <details class="task-menu-more">
+                            <summary class="task-menu-item">
+                                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 6 15 12 9 18"></polyline></svg>
+                                More options
+                            </summary>
+                            <button onclick="openChunkTimeModal('${jsId}')" class="task-menu-item">
+                                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                    <circle cx="6" cy="6" r="3"></circle>
+                                    <circle cx="6" cy="18" r="3"></circle>
+                                    <line x1="20" y1="4" x2="8.12" y2="15.88"></line>
+                                    <line x1="14.47" y1="14.48" x2="20" y2="20"></line>
+                                    <line x1="8.12" y1="8.12" x2="12" y2="12"></line>
+                                </svg>
+                                Chunk Time
+                            </button>
+                            ${renderOdooMenuItem(task)}
+                            <button onclick="deleteTask('${jsId}')" class="task-menu-item danger">
+                                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg>
+                                Delete
+                            </button>
+                        </details>
                     </div>
                 </div>
             </div>
@@ -288,6 +294,9 @@ export function toggleTaskMenu(event, taskId) {
 
     const menu = document.getElementById(`menu-${taskId}`);
     if (menu) {
+        // Reopen with "More options" collapsed
+        const more = menu.querySelector('.task-menu-more');
+        if (more) more.open = false;
         menu.classList.toggle('show');
     }
 }

@@ -845,6 +845,23 @@ body.light-mode #btnGoogleSignin {
     background: rgba(239, 68, 68, 0.1);
 }
 
+.task-menu-more {
+    border-top: 1px solid var(--border);
+}
+
+.task-menu-more summary {
+    list-style: none;
+}
+.task-menu-more summary::-webkit-details-marker {
+    display: none;
+}
+.task-menu-more summary svg {
+    transition: transform 0.2s;
+}
+.task-menu-more[open] summary svg {
+    transform: rotate(90deg);
+}
+
 /* Light Mode Menu Overrides */
 body.light-mode .task-menu-dropdown {
     background: #ffffff;
