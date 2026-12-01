@@ -1,7 +1,7 @@
 /**
  * @file script.js
  * @description Main entry point for ChronoFlow
- * @requires state, ui, theme, persistence, tasks, audio, history, journal, utils, sync, odooUI, odooBoard
+ * @requires state, ui, theme, persistence, tasks, audio, history, journal, utils, sync, odooUI, odooBoard, dialog
  */
 import { state } from './src/js/state.js';
 import { loadData, saveData } from './src/js/persistence.js';
@@ -11,6 +11,7 @@ import { renderHistory, changePeriod, generateReport, copyReportToClipboard } fr
 import { addTask, playTask, generateTasksReport, copyTasksToClipboard } from './src/js/tasks.js';
 import { sounds } from './src/js/audio.js';
 import { closeJournalModal, addJournal, copyJournalToClipboard } from './src/js/journal.js';
+import { showAlert } from './src/js/dialog.js';
 import { getTaskDuration, formatTime, formatDate } from './src/js/utils.js';
 import {
     getSavedUser,
@@ -102,14 +103,14 @@ document.addEventListener('DOMContentLoaded', () => {
                         renderTasks();
                         const activeTab = document.querySelector('.tab-btn.active');
                         renderHistory(activeTab ? activeTab.dataset.view : 'day');
-                        alert("Data imported successfully!");
+                        showAlert('Data imported successfully!', { type: 'success', title: 'Import complete' });
                     }
                 } else {
-                    alert("Invalid file format. Please use a JSON file exported from ChronoFlow.");
+                    showAlert('Invalid file format. Please use a JSON file exported from ChronoFlow.', { type: 'error', title: 'Import failed' });
                 }
             } catch (err) {
                 console.error(err);
-                alert("Error parsing JSON file.");
+                showAlert('Error parsing JSON file.', { type: 'error', title: 'Import failed' });
             }
         };
         reader.readAsText(file);
@@ -155,11 +156,11 @@ document.addEventListener('DOMContentLoaded', () => {
             const activeTab = document.querySelector('.tab-btn.active');
             renderHistory(activeTab ? activeTab.dataset.view : 'day');
             sounds.playCleanup();
-            alert(message);
+            showAlert(message, { type: 'success', title: 'Cleanup complete' });
             window.closeCleanupModal();
         } catch (error) {
             console.error("Cleanup error:", error);
-            alert("An error occurred: " + error.message);
+            showAlert(`An error occurred: ${error.message}`, { type: 'error', title: 'Cleanup failed' });
         }
     }
 
@@ -401,7 +402,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 }
             } catch (err) {
                 console.error('Google Sign In Error:', err);
-                alert(err.message || 'Google sign-in failed. Please check your connection or popup settings.');
+                showAlert(err.message || 'Google sign-in failed. Please check your connection or popup settings.', { type: 'error', title: 'Sign-in failed' });
             }
         });
     }
@@ -418,7 +419,7 @@ document.addEventListener('DOMContentLoaded', () => {
         btnSaveClientId.addEventListener('click', () => {
             if (googleClientIdInput) {
                 setGoogleClientId(googleClientIdInput.value);
-                alert('OAuth Client ID saved successfully!');
+                showAlert('OAuth Client ID saved successfully!', { type: 'success', title: 'Saved' });
             }
         });
     }
@@ -443,7 +444,7 @@ document.addEventListener('DOMContentLoaded', () => {
             } catch (err) {
                 console.error('Cloud Backup Error:', err);
                 sounds.playWarning();
-                alert(err.message || 'Cloud backup failed.');
+                showAlert(err.message || 'Cloud backup failed.', { type: 'error', title: 'Backup failed' });
             } finally {
                 btnCloudBackup.disabled = false;
                 btnCloudBackup.innerHTML = `
@@ -482,7 +483,7 @@ document.addEventListener('DOMContentLoaded', () => {
             } catch (err) {
                 console.error('Cloud Restore Error:', err);
                 sounds.playWarning();
-                alert(err.message || 'Failed to download cloud backup.');
+                showAlert(err.message || 'Failed to download cloud backup.', { type: 'error', title: 'Restore failed' });
             } finally {
                 btnCloudRestore.disabled = false;
                 btnCloudRestore.innerHTML = `

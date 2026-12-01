@@ -252,13 +252,13 @@ test('manual time modal opens, validates inputs, appends manual log, and closes 
     document.getElementById('manualHoursInput').value = '0';
     document.getElementById('manualMinutesInput').value = '0';
     addManualTime();
-    assert.ok(mockEnv.alerts.some(m => m.includes('valid duration')));
+    assert.ok(document.getElementById('alertMessage').textContent.includes('valid duration'));
     assert.equal(state.tasks[0].timeLog.length, 0);
 
     // Negative duration triggers alert
     document.getElementById('manualHoursInput').value = '-1';
     addManualTime();
-    assert.ok(mockEnv.alerts.some(m => m.includes('cannot be negative')));
+    assert.ok(document.getElementById('alertMessage').textContent.includes('cannot be negative'));
 
     // Valid duration adds manual log of 1h 30m and closes modal
     document.getElementById('manualHoursInput').value = '1';
@@ -300,13 +300,13 @@ test('chunk time modal guards <1m tasks, opens for eligible tasks, validates neg
     document.getElementById('chunkHoursInput').value = '0';
     document.getElementById('chunkMinutesInput').value = '-15';
     chunkTaskTime();
-    assert.ok(mockEnv.alerts.some(m => m.includes('cannot be negative')));
+    assert.ok(document.getElementById('alertMessage').textContent.includes('cannot be negative'));
 
     // Exceeding duration alerts with error from chunkTimeFromTask
     document.getElementById('chunkHoursInput').value = '3';
     document.getElementById('chunkMinutesInput').value = '0';
     chunkTaskTime();
-    assert.ok(mockEnv.alerts.some(m => m.includes('cannot exceed')));
+    assert.ok(document.getElementById('alertMessage').textContent.includes('cannot exceed'));
 
     // Valid chunk creates new task and closes modal
     document.getElementById('chunkHoursInput').value = '0';

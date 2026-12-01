@@ -273,7 +273,7 @@ test('createTasksReportString, generateTasksReport, and copyTasksToClipboard han
     } finally {
         console.error = origError;
     }
-    assert.ok(mockEnv.alerts.some(msg => msg.includes('Failed to copy tasks')));
+    assert.ok(document.getElementById('alertMessage').textContent.includes('Failed to copy tasks'));
 });
 
 test('linkOdooTask and unlinkOdooTask keep line IDs only within the same server', async () => {

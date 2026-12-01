@@ -1,7 +1,7 @@
 /**
  * @file tasks.js
  * @description Core business logic for tasks
- * @requires state, audio, persistence, ui, history, utils, odoo
+ * @requires state, audio, persistence, ui, history, utils, odoo, dialog
  */
 import { state } from './state.js';
 import { sounds } from './audio.js';
@@ -10,6 +10,7 @@ import { renderTasks, updateGlobalUI, updateTaskDOM, closeErrorModal, closeConfi
 import { renderHistory } from './history.js';
 import { getTaskDuration, formatTime } from './utils.js';
 import { getServerFingerprint } from './odoo.js';
+import { showAlert } from './dialog.js';
 
 export function addTask(title, priority = 'medium') {
     if (!title.trim()) return;
@@ -416,6 +417,6 @@ export function copyTasksToClipboard() {
         }, 2000);
     }).catch(err => {
         console.error('Failed to copy tasks: ', err);
-        alert('Failed to copy tasks to clipboard');
+        showAlert('Failed to copy tasks to clipboard', { type: 'error', title: 'Copy failed' });
     });
 }

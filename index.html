@@ -730,6 +730,17 @@
         </div>
     </div>
 
+    <!-- Message Dialog (replaces browser alerts; stacks above every other modal) -->
+    <div id="alertModal" class="modal-overlay hidden" role="alertdialog" aria-modal="true"
+        aria-labelledby="alertTitle" aria-describedby="alertMessage">
+        <div class="modal alert-modal" tabindex="-1">
+            <span id="alertIcon" class="alert-icon" aria-hidden="true"></span>
+            <h3 id="alertTitle"></h3>
+            <p id="alertMessage"></p>
+            <button type="button" id="alertOkBtn" class="btn btn-primary btn-full">OK</button>
+        </div>
+    </div>
+
     <!-- Cloud Restore Confirmation Modal -->
     <div id="cloudRestoreModal" class="modal-overlay hidden">
         <div class="modal" style="max-width: 420px; height: auto;">

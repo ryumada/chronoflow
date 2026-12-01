@@ -375,11 +375,11 @@ const DEFAULT_ELEMENT_IDS = [
     'cloudSyncSuccessModal', 'closeCloudSyncSuccessModal', 'closeCloudSyncSuccessOkBtn',
     'cloudSyncSuccessTitle', 'cloudSyncSuccessMessage',
     'cloudSyncSuccessDetail1Label', 'cloudSyncSuccessDetail1Value',
-    'cloudSyncSuccessDetail2Label', 'cloudSyncSuccessDetail2Value'
+    'cloudSyncSuccessDetail2Label', 'cloudSyncSuccessDetail2Value',
+    'alertModal', 'alertTitle', 'alertMessage', 'alertIcon', 'alertOkBtn'
 ];
 
 export const mockEnv = {
-    alerts: [],
     confirms: [],
     confirmResult: true,
     clipboardWrites: [],
@@ -405,7 +405,7 @@ function seedDefaultDOM() {
     const hiddenModals = new Set([
         'errorModal', 'confirmModal', 'manualTimeModal', 'chunkTimeModal',
         'journalModal', 'cleanupModal', 'shortcutsModal', 'settingsModal',
-        'cloudRestoreModal', 'cloudSyncSuccessModal', 'activeControls', 'googleSyncConnected'
+        'cloudRestoreModal', 'cloudSyncSuccessModal', 'alertModal', 'activeControls', 'googleSyncConnected'
     ]);
 
     for (const id of DEFAULT_ELEMENT_IDS) {
@@ -542,8 +542,9 @@ export function installMockEnv() {
     globalThis.webkitAudioContext = MockAudioContext;
     globalThis.FileReader = MockFileReader;
 
+    // The app uses its own dialog (dialog.js). A native alert is a regression.
     globalThis.alert = (msg) => {
-        mockEnv.alerts.push(String(msg));
+        throw new Error(`Native alert() used: ${msg}`);
     };
     globalThis.confirm = (msg) => {
         mockEnv.confirms.push(String(msg));
@@ -632,7 +633,6 @@ export function installMockEnv() {
 
 export function resetMockEnv({ preserveElements = false } = {}) {
     if (globalThis.localStorage) globalThis.localStorage.clear();
-    mockEnv.alerts.length = 0;
     mockEnv.confirms.length = 0;
     mockEnv.confirmResult = true;
     mockEnv.clipboardWrites.length = 0;

@@ -285,7 +285,7 @@ test('createReportString, generateReport, and copyReportToClipboard format repor
     } finally {
         console.error = origError;
     }
-    assert.ok(mockEnv.alerts.some(m => m.includes('Failed to copy report')));
+    assert.ok(document.getElementById('alertMessage').textContent.includes('Failed to copy report'));
 });
 
 test('getVisibleHistory selects tasks by their last log for each view', () => {

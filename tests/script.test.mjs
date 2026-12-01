@@ -73,14 +73,14 @@ test('window.performCleanup deletes all history only when confirmed and prunes r
         window.performCleanup(30);
         assert.equal(state.history.length, 1);
         assert.equal(state.history[0].id, 'recent');
-        assert.ok(mockEnv.alerts.some(m => m.includes('Deleted 2 records older than 30 days')));
+        assert.ok(document.getElementById('alertMessage').textContent.includes('Deleted 2 records older than 30 days'));
         assert.equal(document.getElementById('cleanupModal').classList.contains('hidden'), true);
 
         // Confirm 'all' wipes remaining history
         mockEnv.confirmResult = true;
         window.performCleanup('all');
         assert.equal(state.history.length, 0);
-        assert.ok(mockEnv.alerts.some(m => m.includes('All history deleted')));
+        assert.ok(document.getElementById('alertMessage').textContent.includes('All history deleted'));
     } finally {
         console.log = origLog;
     }
@@ -142,11 +142,11 @@ test('JSON export downloads backup and JSON import validates schema, errors, and
     importInput.dispatchEvent({ type: 'change', target: { files: [{ content: validPayload }], value: 'f.json' } });
     assert.equal(state.tasks.length, 1);
     assert.equal(state.tasks[0].id, 'imp-1');
-    assert.ok(mockEnv.alerts.some(m => m.includes('Data imported successfully')));
+    assert.ok(document.getElementById('alertMessage').textContent.includes('Data imported successfully'));
 
     // Invalid schema alerts
     importInput.dispatchEvent({ type: 'change', target: { files: [{ content: JSON.stringify({ wrong: true }) }], value: 'bad.json' } });
-    assert.ok(mockEnv.alerts.some(m => m.includes('Invalid file format')));
+    assert.ok(document.getElementById('alertMessage').textContent.includes('Invalid file format'));
 
     // Malformed JSON alerts
     const origError = console.error;
@@ -156,7 +156,7 @@ test('JSON export downloads backup and JSON import validates schema, errors, and
     } finally {
         console.error = origError;
     }
-    assert.ok(mockEnv.alerts.some(m => m.includes('Error parsing JSON file')));
+    assert.ok(document.getElementById('alertMessage').textContent.includes('Error parsing JSON file'));
 });
 
 test('global keyboard shortcuts handle Shift+?, Escape (in & out of input), and Space', () => {

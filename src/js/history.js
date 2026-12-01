@@ -1,11 +1,12 @@
 /**
  * @file history.js
  * @description History, stats, and analytics tab logic
- * @requires state, utils, ui
+ * @requires state, utils, ui, dialog
  */
 import { state } from './state.js';
 import { formatDate, formatTime, getTaskDuration, escapeHtml, escapeJsArg } from './utils.js';
 import { renderOdooBadge, renderOdooMenuItem } from './ui.js';
+import { showAlert } from './dialog.js';
 
 export function getStartOfWeek(date) {
     const d = new Date(date);
@@ -333,6 +334,6 @@ export function copyReportToClipboard() {
         }, 2000);
     }).catch(err => {
         console.error('Failed to copy report: ', err);
-        alert('Failed to copy report to clipboard');
+        showAlert('Failed to copy report to clipboard', { type: 'error', title: 'Copy failed' });
     });
 }

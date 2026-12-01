@@ -1,7 +1,7 @@
 /**
  * @file ui.js
  * @description UI rendering and DOM manipulation
- * @requires state, utils, audio, persistence, tasks, journal, odoo, odooSync
+ * @requires state, utils, audio, persistence, tasks, journal, odoo, odooSync, dialog
  */
 import { state } from './state.js';
 import { formatTime, formatDate, getTaskDuration, escapeHtml, escapeJsArg } from './utils.js';
@@ -11,6 +11,7 @@ import { sounds } from './audio.js';
 import { saveData } from './persistence.js';
 import { playTask, pauseTask, stopTask, deleteTask, changeTaskPriority, chunkTimeFromTask } from './tasks.js';
 import { openJournalModal, addJournal } from './journal.js';
+import { showAlert } from './dialog.js';
 
 const ODOO_STATUS_LABELS = { linked: 'Linked', synced: 'Synced', changed: 'Changed' };
 
@@ -371,12 +372,12 @@ export function addManualTime() {
     const minutes = parseInt(document.getElementById('manualMinutesInput').value) || 0;
 
     if (hours === 0 && minutes === 0) {
-        alert("Please enter a valid duration.");
+        showAlert('Please enter a valid duration.', { type: 'warning' });
         return;
     }
 
     if (hours < 0 || minutes < 0) {
-        alert("Duration cannot be negative.");
+        showAlert('Duration cannot be negative.', { type: 'warning' });
         return;
     }
 
@@ -441,14 +442,14 @@ export function chunkTaskTime() {
     const minutes = parseInt(document.getElementById('chunkMinutesInput').value) || 0;
 
     if (hours < 0 || minutes < 0) {
-        alert("Duration cannot be negative.");
+        showAlert('Duration cannot be negative.', { type: 'warning' });
         return;
     }
 
     const durationMs = (hours * 60 * 60 * 1000) + (minutes * 60 * 1000);
     const result = chunkTimeFromTask(state.currentChunkTaskId, title, priority, durationMs);
     if (!result.ok) {
-        alert(result.error);
+        showAlert(result.error, { type: 'warning', title: 'Cannot chunk time' });
         return;
     }
 
