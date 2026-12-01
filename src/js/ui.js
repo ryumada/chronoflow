@@ -21,10 +21,15 @@ export function renderOdooBadge(task) {
     if (!fingerprint || !isOdooEnabled()) return '';
 
     const status = getSyncStatus(task, fingerprint, getRoundSubMinute());
-    const text = status === 'unlinked'
+    const unlinked = status === 'unlinked';
+    const text = unlinked
         ? 'Not linked'
         : `${escapeHtml(task.odoo.label)} · ${ODOO_STATUS_LABELS[status]}`;
-    return `<button type="button" class="odoo-badge is-${status}" onclick="openOdooPicker('${escapeJsArg(task.id)}')" title="Link Odoo task">🔗 ${text}</button>`;
+    // A linked badge edits the Odoo task; relinking stays in the task menu
+    const action = unlinked
+        ? `openOdooPicker('${escapeJsArg(task.id)}')`
+        : `openOdooEditor('${escapeJsArg(task.odoo.taskId)}')`;
+    return `<button type="button" class="odoo-badge is-${status}" onclick="${action}" title="${unlinked ? 'Link' : 'Edit'} Odoo task">🔗 ${text}</button>`;
 }
 
 export function renderOdooMenuItem(task) {

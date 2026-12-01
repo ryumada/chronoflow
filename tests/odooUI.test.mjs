@@ -62,7 +62,9 @@ test.beforeEach(() => {
 
 test('badge shows the state, escapes Odoo names and is hidden when disconnected', () => {
     assert.match(renderOdooBadge(doneTask()), /Not linked/);
+    assert.match(renderOdooBadge(doneTask()), /openOdooPicker\('h1'\)/);
     assert.match(renderOdooBadge(doneTask(linked())), /P \/ &lt;T&gt; · Linked/);
+    assert.match(renderOdooBadge(doneTask(linked())), /openOdooEditor\('\d+'\)" title="Edit Odoo task"/);
 
     localStorage.removeItem('chrono_odoo_config');
     assert.equal(renderOdooBadge(doneTask(linked())), '');
