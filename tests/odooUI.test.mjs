@@ -270,3 +270,36 @@ test('nothing can be linked while a push is running', async () => {
     await push;
     assert.equal($('odooBulkLinkBtn').disabled, false);
 });
+
+const find = (node, tag) => node.children.flatMap(c => (c.tagName === tag ? [c] : find(c, tag)));
+const accepts = () => find($('odooSyncRows'), 'BUTTON').filter(b => b.textContent === 'Accept');
+
+test('a suggestion is shown but links only on Accept', async () => {
+    state.history = [{ ...plainTask('x', 24), title: 'Fix login token' }, plainTask('other', 24)];
+    mockOdoo(call => (call.model === 'project.task'
+        ? [{ id: 10, name: 'Login token expiry fix', project_id: [1, 'P'] }]
+        : []));
+
+    await ui.openOdooSync();
+
+    assert.equal(accepts().length, 1);
+    assert.equal(state.history[0].odoo, undefined);
+
+    accepts()[0].onclick();
+    await settle();
+
+    assert.equal(state.history[0].odoo.taskId, 10);
+    assert.equal(state.history[0].odoo.label, 'P / Login token expiry fix');
+    assert.equal(state.history[1].odoo, undefined);
+    assert.equal(accepts().length, 0);
+});
+
+test('failing to load suggestions still shows the review list', async () => {
+    state.history = [plainTask('x', 24)];
+    mockEnv.fetchHandler = () => { throw new TypeError('Failed to fetch'); };
+
+    await ui.openOdooSync();
+
+    assert.equal(boxes().length, 1);
+    assert.equal(accepts().length, 0);
+});

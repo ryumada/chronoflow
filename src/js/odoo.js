@@ -131,6 +131,16 @@ export async function listProjects() {
     });
 }
 
+/** My open tasks, used to suggest links by name. */
+export async function listMyOpenTasks() {
+    const domain = [
+        ['allow_timesheets', '=', true],
+        ['is_closed', '=', false],
+        ['user_ids', 'in', [getOdooConfig()?.uid]]
+    ];
+    return executeKw('project.task', 'search_read', [domain], { fields: ['id', 'name', 'project_id'], limit: 500 });
+}
+
 /** Creates an Odoo task assigned to the connected user, so it shows under "My tasks". */
 export async function createTask({ name, projectId }) {
     const result = await executeKw('project.task', 'create', [[{

@@ -158,6 +158,8 @@ Do not add `Access-Control-Allow-Credentials`. ChronoFlow never sends Odoo cooki
 
 **Link several tasks at once:** in the review window, tick the entries marked **Not linked** that belong to the same Odoo task, then click **Link selected...** and choose an existing task or create a new one. Repeat for the next group. A task worked on several days is ticked as one.
 
+**Suggestions:** an entry that is not linked may show **Suggested: project / task** with an **Accept** button. ChronoFlow compares the title with your open Odoo tasks and suggests one only when the names are the same, or at least two words match and they are more than half of the title's words. Very short and common words are ignored, and two equally good tasks give no suggestion. Nothing is linked until you click **Accept**.
+
 How lines are built:
 - The sync covers the tasks shown in History. Each shown task syncs **all** its days, including days outside the selected period.
 - One timesheet line per task per day (your browser's timezone). The description is the task title; journals are never sent.

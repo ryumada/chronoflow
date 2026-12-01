@@ -211,3 +211,14 @@ test('postNote logs a note without recipients, and my partner id is unwrapped', 
     mockEnv.fetchHandler = () => reply({ result: [{ id: 7, partner_id: [3, 'Me'] }] });
     assert.equal(await odoo.getMyPartnerId(), 3);
 });
+
+test('listMyOpenTasks asks only for my open timesheet tasks', async () => {
+    odoo.saveOdooConfig(CFG);
+    mockEnv.fetchHandler = () => reply({ result: [] });
+
+    await odoo.listMyOpenTasks();
+
+    assert.deepEqual(sentParams(0).args[5], [[
+        ['allow_timesheets', '=', true], ['is_closed', '=', false], ['user_ids', 'in', [7]]
+    ]]);
+});

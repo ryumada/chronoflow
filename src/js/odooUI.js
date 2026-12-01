@@ -1,14 +1,15 @@
 /**
  * @file odooUI.js
  * @description Odoo settings section, task picker with task creation, and sync review modal
- * @requires state, odoo, odooSync, tasks, history, ui, audio
+ * @requires state, odoo, odooSync, odooMatch, tasks, history, ui, audio
  */
 import { state } from './state.js';
 import {
     connect, getOdooConfig, clearOdooConfig, getServerFingerprint, getRoundSubMinute,
-    setRoundSubMinute, searchTasks, existingLineIds, listProjects, createTask
+    setRoundSubMinute, searchTasks, existingLineIds, listProjects, createTask, listMyOpenTasks
 } from './odoo.js';
 import { buildSyncPlan, collectStoredLineIds, applySyncPlan } from './odooSync.js';
+import { suggestTask } from './odooMatch.js';
 import { linkOdooTask, unlinkOdooTask } from './tasks.js';
 import { getVisibleHistory, renderHistory } from './history.js';
 import { renderTasks } from './ui.js';
@@ -300,6 +301,7 @@ let pushing = false;
 let loadSeq = 0;
 let selected = new Set(); // unlinked ChronoFlow task ids ticked for bulk linking
 let selectBoxes = new Map(); // ChronoFlow task id -> its checkboxes (one per day)
+let suggestions = new Map(); // unlinked ChronoFlow task id -> suggested Odoo link
 
 export async function openOdooSync() {
     // Rebuilding the plan while lines are being written would create duplicates.
@@ -336,12 +338,47 @@ async function loadPlan() {
         if (seq !== loadSeq) return;
         syncTasks = new Map(tasks.map(t => [t.id, t]));
         syncRows = buildSyncPlan(tasks, fingerprint, getRoundSubMinute(), existing);
+        const found = await findSuggestions(syncRows);
+        if (seq !== loadSeq) return;
+        suggestions = found;
         renderPlan();
     } catch (err) {
         if (seq !== loadSeq) return;
         list.innerHTML = '';
         list.appendChild(el('p', 'odoo-note is-error', err.message));
     }
+}
+
+/** Suggested links for unlinked tasks. A failure only means there are no suggestions. */
+async function findSuggestions(rows) {
+    const found = new Map();
+    const unlinked = new Set(rows.filter(r => r.op === 'unlinked').map(r => r.taskId));
+    if (unlinked.size === 0) return found;
+
+    try {
+        const candidates = await listMyOpenTasks();
+        for (const id of unlinked) {
+            const match = suggestTask(syncTasks.get(id).title, candidates);
+            if (!match) continue;
+            const [projectId, projectName] = match.project_id;
+            found.set(id, { projectId, taskId: match.id, label: `${projectName} / ${match.name}` });
+        }
+    } catch (err) {
+        console.warn('Could not load Odoo task suggestions:', err);
+    }
+    return found;
+}
+
+function renderSuggestion(taskId, link) {
+    const line = el('div', 'odoo-suggestion');
+    line.appendChild(el('span', 'odoo-row-label', `Suggested: ${link.label}`));
+    const accept = el('button', 'btn btn-outline btn-sm', 'Accept');
+    accept.type = 'button';
+    accept.onclick = () => {
+        if (!pushing && linkOdooTask(taskId, link)) loadPlan();
+    };
+    line.appendChild(accept);
+    return line;
 }
 
 function renderPlan() {
@@ -383,6 +420,7 @@ function renderRow(row) {
     const title = el('span', 'odoo-row-title', row.name);
     info.appendChild(row.op === 'unlinked' ? selectableTitle(row.taskId, title) : title);
     if (row.op !== 'unlinked') info.appendChild(el('span', 'odoo-row-label', task.odoo.label));
+    else if (suggestions.has(row.taskId)) info.appendChild(renderSuggestion(row.taskId, suggestions.get(row.taskId)));
     node.appendChild(info);
 
     node.appendChild(el('span', 'odoo-row-hours', formatMinutes(row.minutes)));

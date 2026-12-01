@@ -1068,6 +1068,7 @@ body.light-mode select.priority-select:has(option[value="low"]:checked) {
 .odoo-row-info { display: flex; flex-direction: column; overflow-wrap: anywhere; }
 .odoo-row-title { font-size: 0.9rem; color: var(--text-primary); }
 .odoo-row-label { font-size: 0.75rem; color: var(--text-secondary); }
+.odoo-suggestion { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; margin-top: 0.25rem; }
 .odoo-row-hours { font-family: var(--font-mono); font-size: 0.85rem; text-align: right; color: var(--text-primary); }
 .odoo-chip {
     justify-self: start;
