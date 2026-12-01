@@ -188,7 +188,7 @@ export function renderAnalytics(view, data, start, end) {
 
     const getKey = (d) => {
         if (isYear) return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
-        return d.toISOString().split('T')[0];
+        return formatDate(d, false);
     };
 
     const monthNames = ["JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"];
@@ -210,11 +210,17 @@ export function renderAnalytics(view, data, start, end) {
     data.forEach(task => {
         task.timeLog.forEach(log => {
             if (!log.end) return;
-            const logDate = new Date(log.start);
-            const k = getKey(logDate);
-            const duration = new Date(log.end) - logDate;
-            if (map.has(k)) {
-                map.set(k, map.get(k) + duration);
+            let cursor = new Date(log.start).getTime();
+            const endMs = new Date(log.end).getTime();
+            while (cursor < endMs) {
+                const d = new Date(cursor);
+                const nextMidnight = new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1).getTime();
+                const sliceEnd = Math.min(endMs, nextMidnight);
+                const k = getKey(d);
+                if (map.has(k)) {
+                    map.set(k, map.get(k) + (sliceEnd - cursor));
+                }
+                cursor = sliceEnd;
             }
         });
     });

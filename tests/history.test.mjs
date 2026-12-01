@@ -188,8 +188,14 @@ test('renderAnalytics hides chart on day view and renders daily/monthly bars for
     renderAnalytics('week', sampleData, weekRange.start, weekRange.end);
     assert.equal(chartContainer.classList.contains('hidden'), false);
     assert.equal(chartContainer.children[0].textContent, 'Daily Activity Distribution');
-    assert.equal(chartContainer.children[1].children.length, 7);
-    assert.ok(chartContainer.children[1].children.some(bar => bar.innerHTML.includes('height: 100%;')));
+    const weekBars = chartContainer.children[1].children;
+    assert.equal(weekBars.length, 7);
+    // Sun Nov 22 (idx 0) .. Wed Nov 25 (idx 3) .. Sat Nov 28 (idx 6)
+    assert.equal(weekBars[3].title, '2026-11-25: 02:00');
+    assert.match(weekBars[3].innerHTML, /height: 100%;/);
+    assert.match(weekBars[3].innerHTML, /<div class="bar-label">25<\/div>/);
+    assert.equal(weekBars[4].title, '2026-11-26: 00:00');
+    assert.match(weekBars[4].innerHTML, /height: 0%;/);
 
     // Year view renders 12 monthly bars (JAN..DEC)
     const yearRange = getDateRange('year', state.currentViewDate);
@@ -199,6 +205,57 @@ test('renderAnalytics hides chart on day view and renders daily/monthly bars for
     assert.equal(yearBars.length, 12);
     assert.match(yearBars[0].innerHTML, /JAN/);
     assert.match(yearBars[11].innerHTML, /DEC/);
+});
+
+test('renderAnalytics aligns week/sprint bars, tooltips, and midnight-crossing logs to local dates', () => {
+    const chartContainer = document.getElementById('analyticsChart');
+    state.sprintStartDay = 1; // Monday sprint: Mon Nov 30 .. Sun Dec 6, 2026
+    const weekRange = getDateRange('week', new Date(2026, 11, 1, 10, 0, 0));
+
+    const sampleData = [
+        {
+            id: 'boundary-first',
+            timeLog: [{
+                start: new Date(2026, 10, 30, 0, 30, 0).toISOString(),
+                end: new Date(2026, 10, 30, 1, 30, 0).toISOString()
+            }]
+        },
+        {
+            id: 'cross-midnight',
+            timeLog: [{
+                start: new Date(2026, 10, 30, 23, 0, 0).toISOString(),
+                end: new Date(2026, 11, 1, 1, 0, 0).toISOString()
+            }]
+        },
+        {
+            id: 'boundary-last',
+            timeLog: [{
+                start: new Date(2026, 11, 6, 10, 0, 0).toISOString(),
+                end: new Date(2026, 11, 6, 12, 0, 0).toISOString()
+            }]
+        }
+    ];
+
+    renderAnalytics('week', sampleData, weekRange.start, weekRange.end);
+    const bars = chartContainer.children[1].children;
+    assert.equal(bars.length, 7);
+
+    // Every bar tooltip date matches its displayed day-of-month label
+    const expectedDates = [
+        ['2026-11-30', '30', '02:00', 100],
+        ['2026-12-01', '1', '01:00', 50],
+        ['2026-12-02', '2', '00:00', 0],
+        ['2026-12-03', '3', '00:00', 0],
+        ['2026-12-04', '4', '00:00', 0],
+        ['2026-12-05', '5', '00:00', 0],
+        ['2026-12-06', '6', '02:00', 100]
+    ];
+
+    expectedDates.forEach(([dateKey, dayLabel, durationStr, pct], idx) => {
+        assert.equal(bars[idx].title, `${dateKey}: ${durationStr}`);
+        assert.match(bars[idx].innerHTML, new RegExp(`<div class="bar-label">${dayLabel}</div>`));
+        assert.match(bars[idx].innerHTML, new RegExp(`height: ${pct}%;`));
+    });
 });
 
 test('renderStats computes stats from passed data or falls back to state.history', () => {
