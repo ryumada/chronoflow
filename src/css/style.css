@@ -1163,6 +1163,8 @@ body.light-mode select.priority-select:has(option[value="low"]:checked) {
 .odoo-editor-form { display: flex; flex-direction: column; gap: 0.9rem; }
 .odoo-field { display: flex; flex-direction: column; gap: 0.35rem; min-width: 0; font-size: 0.8rem; color: var(--text-secondary); }
 .odoo-field-row { display: grid; grid-template-columns: 1fr 1fr; gap: 0.9rem; align-items: end; }
+.odoo-date-row { display: flex; gap: 0.35rem; }
+.odoo-date-row .btn { flex-shrink: 0; }
 .odoo-flow { display: flex; flex-wrap: wrap; gap: 2px; }
 .odoo-step {
     padding: 0.35rem 0.75rem;

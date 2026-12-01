@@ -398,6 +398,10 @@ function fillEditor(stages, tags, users) {
     $('odooEditOpenLink').href = `${getOdooConfig().url}/web#id=${task.id}&model=project.task&view_type=form`;
 }
 
+export function setDeadlineToday() {
+    $('odooEditDeadline').value = localDateKey(new Date());
+}
+
 // Some Odoo modules add higher levels: a toggle left on keeps the task's own level.
 function priorityFromToggle() {
     if (!$('odooEditPriority').checked) return '0';
@@ -554,6 +558,7 @@ export function initOdooBoard() {
     onBackdrop('odooBoardModal', closeOdooBoard);
 
     on('odooEditSaveBtn', 'click', saveEditor);
+    on('odooEditDeadlineNowBtn', 'click', setDeadlineToday);
     on('odooEditCancelBtn', 'click', closeOdooEditor);
     on('closeOdooEditorBtn', 'click', closeOdooEditor);
     onBackdrop('odooEditorModal', closeOdooEditor);

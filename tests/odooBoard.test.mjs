@@ -257,6 +257,20 @@ test('editor validates input, asks before discarding and closes silently when un
     assert.equal(writes.length, 0);
 });
 
+test('Now sets the deadline to today, written on Save', async () => {
+    await ui.openOdooEditor(11);
+
+    ui.setDeadlineToday();
+    const now = new Date();
+    const today = [now.getFullYear(), now.getMonth() + 1, now.getDate()]
+        .map(part => String(part).padStart(2, '0')).join('-');
+    assert.equal($('odooEditDeadline').value, today);
+    assert.equal(writes.length, 0);
+
+    await ui.saveEditor();
+    assert.deepEqual(writes, [[11, { date_deadline: today }]]);
+});
+
 test('editing one card keeps the other unsaved moves', async () => {
     await ui.openOdooBoard();
     ui.moveTask(12, 2);

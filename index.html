@@ -691,10 +691,13 @@
                         <span>★ Priority</span>
                     </label>
                     <div class="odoo-field-row">
-                        <label class="odoo-field">
+                        <div class="odoo-field">
                             <span>Deadline</span>
-                            <input type="date" id="odooEditDeadline" class="input-sm">
-                        </label>
+                            <div class="odoo-date-row">
+                                <input type="date" id="odooEditDeadline" class="input-sm" aria-label="Deadline">
+                                <button type="button" id="odooEditDeadlineNowBtn" class="btn btn-outline btn-sm" title="Set to today">Now</button>
+                            </div>
+                        </div>
                         <label class="odoo-field">
                             <span>Sequence (lower first, within the same priority)</span>
                             <input type="number" id="odooEditSequence" class="input-sm" step="1">
