@@ -1,7 +1,7 @@
 /**
  * @file odooUI.js
  * @description Odoo settings section, task picker with task creation, and sync review modal
- * @requires state, odoo, odooSync, odooMatch, tasks, history, ui, audio
+ * @requires state, odoo, odooSync, odooMatch, odooBoard, tasks, history, ui, audio
  */
 import { state } from './state.js';
 import {
@@ -11,6 +11,7 @@ import {
 } from './odoo.js';
 import { buildSyncPlan, collectStoredLineIds, applySyncPlan } from './odooSync.js';
 import { suggestTask } from './odooMatch.js';
+import { openOdooEditor } from './odooBoard.js';
 import { linkOdooTask, unlinkOdooTask } from './tasks.js';
 import { getVisibleHistory, renderHistory } from './history.js';
 import { renderTasks } from './ui.js';
@@ -147,6 +148,7 @@ export function openOdooPicker(taskIds, onLinked = null) {
     $('odooPickerMine').checked = true;
     const isLinked = single && task.odoo?.taskId && task.odoo.server === getServerFingerprint();
     $('odooPickerUnlinkBtn').classList.toggle('hidden', !isLinked);
+    $('odooPickerEditBtn').classList.toggle('hidden', !isLinked);
     pickerSeq += 1;
     $('odooCreateForm').classList.add('hidden');
     $('odooCreateToggleBtn').classList.remove('hidden');
@@ -272,6 +274,14 @@ function handleUnlink() {
     const onLinked = pickerOnLinked;
     closeOdooPicker();
     if (unlinkOdooTask(taskId) && onLinked) onLinked();
+}
+
+/** Opens the edit window of the Odoo task that is linked now. */
+export function editPickerTask() {
+    const taskId = findTask(pickerTaskIds[0])?.odoo?.taskId;
+    if (!taskId) return;
+    closeOdooPicker();
+    openOdooEditor(taskId);
 }
 
 /* ---------- Create task ---------- */
@@ -628,6 +638,7 @@ export function initOdooUI() {
 
     on('closeOdooPickerBtn', 'click', closeOdooPicker);
     on('odooPickerUnlinkBtn', 'click', handleUnlink);
+    on('odooPickerEditBtn', 'click', editPickerTask);
     on('odooCreateToggleBtn', 'click', showCreateForm);
     on('odooCreateTaskBtn', 'click', handleCreateTask);
     on('odooPickerMine', 'change', runSearch);

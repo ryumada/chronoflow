@@ -20,7 +20,7 @@ const IDS = [
     'odooUrlInput', 'odooDbInput', 'odooLoginInput', 'odooApiKeyInput', 'odooRoundInput',
     'odooConnectBtn', 'odooDisconnectBtn', 'odooStatus', 'odooSyncBtn',
     'odooPickerModal', 'odooPickerTitle', 'odooPickerSearch', 'odooPickerMine',
-    'odooPickerResults', 'odooPickerUnlinkBtn',
+    'odooPickerResults', 'odooPickerUnlinkBtn', 'odooPickerEditBtn',
     'odooPickerStages', 'odooPickerStagesSummary', 'odooPickerStageList',
     'odooCreateToggleBtn', 'odooCreateForm', 'odooNewTaskName', 'odooNewTaskProject',
     'odooCreateTaskBtn', 'odooCreateError',
@@ -333,4 +333,25 @@ test('the picker hides delivered stages until you tick them', async () => {
     assert.equal(excluded(), undefined);
     assert.equal($('odooPickerStagesSummary').textContent, 'Stages');
     ui.closeOdooPicker();
+});
+
+test('a linked task can be edited from the picker', async () => {
+    ['odooEditorModal', 'odooEditorForm', 'odooEditError', 'odooEditSaveBtn']
+        .forEach(id => registerElement(createMockElement('div', { id })));
+    $('odooEditorModal').classList.add('hidden');
+    state.history = [doneTask()];
+    const calls = mockOdoo(() => []);
+
+    ui.openOdooPicker('h1');
+    assert.equal($('odooPickerEditBtn').classList.contains('hidden'), true);
+
+    state.history = [doneTask(linked())];
+    ui.openOdooPicker('h1');
+    assert.equal($('odooPickerEditBtn').classList.contains('hidden'), false);
+    ui.editPickerTask();
+    await settle();
+
+    assert.equal($('odooPickerModal').classList.contains('hidden'), true);
+    assert.equal($('odooEditorModal').classList.contains('hidden'), false);
+    assert.ok(calls.some(c => c.model === 'project.task' && c.method === 'read'));
 });
