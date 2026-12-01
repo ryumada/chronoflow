@@ -5,7 +5,7 @@
  */
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { installMockEnv, resetMockEnv, mockEnv } from './helpers/mockEnv.mjs';
+import { installMockEnv, resetMockEnv, mockEnv, answerConfirm } from './helpers/mockEnv.mjs';
 
 installMockEnv();
 
@@ -49,7 +49,7 @@ test.afterEach(() => {
     }
 });
 
-test('window.performCleanup deletes all history only when confirmed and prunes records older than N days', () => {
+test('window.performCleanup deletes all history only when confirmed and prunes records older than N days', async () => {
     const now = Date.now();
     const recentIso = new Date(now - 2 * 24 * 3600_000).toISOString();
     const oldIso = new Date(now - 40 * 24 * 3600_000).toISOString();
@@ -64,8 +64,9 @@ test('window.performCleanup deletes all history only when confirmed and prunes r
     console.log = () => {};
     try {
         // Cancel 'all' preserves history
-        mockEnv.confirmResult = false;
-        window.performCleanup('all');
+        const cancelled = window.performCleanup('all');
+        assert.match(answerConfirm(false), /delete ALL history/);
+        await cancelled;
         assert.equal(state.history.length, 3);
 
         // Numeric days cutoff (30 days) drops 'old' and 'broken', retains 'recent'
@@ -77,8 +78,9 @@ test('window.performCleanup deletes all history only when confirmed and prunes r
         assert.equal(document.getElementById('cleanupModal').classList.contains('hidden'), true);
 
         // Confirm 'all' wipes remaining history
-        mockEnv.confirmResult = true;
-        window.performCleanup('all');
+        const confirmed = window.performCleanup('all');
+        answerConfirm(true);
+        await confirmed;
         assert.equal(state.history.length, 0);
         assert.ok(document.getElementById('alertMessage').textContent.includes('All history deleted'));
     } finally {
@@ -126,7 +128,7 @@ test('settings handlers and Zen mode update volume, sprintStartDay, timerRefresh
     assert.equal(localStorage.getItem('chrono_refresh_rate'), '1000');
 });
 
-test('JSON export downloads backup and JSON import validates schema, errors, and confirmation', () => {
+test('JSON export downloads backup and JSON import validates schema, errors, and confirmation', async () => {
     state.tasks = [{ id: 't1', title: 'Backup Me', timeLog: [] }];
     state.history = [];
 
@@ -136,10 +138,19 @@ test('JSON export downloads backup and JSON import validates schema, errors, and
 
     const importInput = document.getElementById('importInput');
 
-    // Valid import confirmed
-    mockEnv.confirmResult = true;
+    // Valid import: cancelled first, then confirmed
     const validPayload = JSON.stringify({ tasks: [{ id: 'imp-1', title: 'Imported', timeLog: [] }], history: [] });
-    importInput.dispatchEvent({ type: 'change', target: { files: [{ content: validPayload }], value: 'f.json' } });
+    const importFile = () => importInput.dispatchEvent(
+        { type: 'change', target: { files: [{ content: validPayload }], value: 'f.json' } });
+    const settle = () => new Promise(resolve => setImmediate(resolve));
+    importFile();
+    answerConfirm(false);
+    await settle();
+    assert.equal(state.tasks[0].id, 't1');
+
+    importFile();
+    answerConfirm(true);
+    await settle();
     assert.equal(state.tasks.length, 1);
     assert.equal(state.tasks[0].id, 'imp-1');
     assert.ok(document.getElementById('alertMessage').textContent.includes('Data imported successfully'));

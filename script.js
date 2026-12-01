@@ -11,7 +11,7 @@ import { renderHistory, changePeriod, generateReport, copyReportToClipboard } fr
 import { addTask, playTask, generateTasksReport, copyTasksToClipboard } from './src/js/tasks.js';
 import { sounds } from './src/js/audio.js';
 import { closeJournalModal, addJournal, copyJournalToClipboard } from './src/js/journal.js';
-import { showAlert } from './src/js/dialog.js';
+import { showAlert, showConfirm } from './src/js/dialog.js';
 import { getTaskDuration, formatTime, formatDate } from './src/js/utils.js';
 import {
     getSavedUser,
@@ -92,11 +92,11 @@ document.addEventListener('DOMContentLoaded', () => {
         if (!file) return;
 
         const reader = new FileReader();
-        reader.onload = (event) => {
+        reader.onload = async (event) => {
             try {
                 const importedData = JSON.parse(event.target.result);
                 if (importedData.tasks && Array.isArray(importedData.tasks) && importedData.history && Array.isArray(importedData.history)) {
-                    if (confirm("This will replace your current data. Are you sure?")) {
+                    if (await showConfirm('This will replace your current data. Are you sure?', { title: 'Import data', confirmLabel: 'Replace data' })) {
                         state.tasks = importedData.tasks;
                         state.history = importedData.history;
                         saveData();
@@ -127,14 +127,14 @@ document.addEventListener('DOMContentLoaded', () => {
         if (cleanupModal) cleanupModal.classList.add('hidden');
     }
 
-    window.performCleanup = function performCleanup(type) {
+    window.performCleanup = async function performCleanup(type) {
         try {
             console.log("Cleanup initiated with type:", type);
             let cutoff = new Date();
             let message = "";
 
             if (String(type) === 'all') {
-                if (!window.confirm("Are you sure you want to delete ALL history? This cannot be undone.")) {
+                if (!(await showConfirm('Are you sure you want to delete ALL history? This cannot be undone.', { title: 'Delete all history', confirmLabel: 'Delete all' }))) {
                     return;
                 }
                 state.history = [];

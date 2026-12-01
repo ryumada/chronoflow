@@ -1,7 +1,7 @@
 /**
  * @file odooBoard.js
  * @description Odoo task board (drag between stages) and task edit window
- * @requires state, odoo, odooBoardData, odooSync, odooChatterUI, persistence, audio
+ * @requires state, odoo, odooBoardData, odooSync, odooChatterUI, persistence, audio, dialog
  */
 import { state } from './state.js';
 import {
@@ -13,6 +13,7 @@ import { localDateKey } from './odooSync.js';
 import { openChatter, resetChatter, isChatterBusy, isChatterDirty, initOdooChatter } from './odooChatterUI.js';
 import { saveData } from './persistence.js';
 import { sounds } from './audio.js';
+import { showConfirm } from './dialog.js';
 
 const PROJECT_KEY = 'chrono_odoo_board_project';
 
@@ -54,8 +55,9 @@ function setNotice(message, isError = false) {
     notice.className = isError ? 'odoo-note is-error' : 'odoo-note';
 }
 
-const confirmDiscard = () =>
-    pending.size === 0 || confirm(`Discard ${pending.size} unsaved change(s)?`);
+/** Call only when moves are pending: with nothing to lose, callers carry on at once. */
+const confirmDiscard = () => showConfirm(`Discard ${pending.size} unsaved change(s)?`,
+    { title: 'Unsaved moves', confirmLabel: 'Discard' });
 
 export async function openOdooBoard() {
     if (!getOdooConfig()) return;
@@ -256,36 +258,39 @@ export async function savePending() {
     }
 }
 
-export function closeOdooBoard() {
-    if (saving || !confirmDiscard()) return;
+export async function closeOdooBoard() {
+    if (saving || (pending.size && !(await confirmDiscard()))) return;
     boardSeq += 1;
     pending = new Map();
     $('odooBoardModal')?.classList.add('hidden');
 }
 
-function changeProject() {
+async function changeProject() {
     const select = $('odooBoardProject');
-    if (saving || !confirmDiscard()) {
+    const chosen = select.value;
+    if (saving || (pending.size && !(await confirmDiscard()))) {
         select.value = board.projectId ? String(board.projectId) : '';
         return;
     }
-    board.projectId = Number(select.value) || null;
+    board.projectId = Number(chosen) || null;
     if (board.projectId) localStorage.setItem(PROJECT_KEY, String(board.projectId));
     loadBoard();
 }
 
-function changeMine() {
+async function changeMine() {
     const box = $('odooBoardMine');
-    if (saving || !confirmDiscard()) {
+    const mine = box.checked;
+    if (saving || (pending.size && !(await confirmDiscard()))) {
         box.checked = board.mine;
         return;
     }
-    board.mine = box.checked;
+    board.mine = mine;
     loadBoard();
 }
 
-function refreshBoard() {
-    if (!saving && confirmDiscard()) loadBoard();
+async function refreshBoard() {
+    if (saving || (pending.size && !(await confirmDiscard()))) return;
+    loadBoard();
 }
 
 /* ---------- Edit window ---------- */
@@ -423,7 +428,7 @@ function hideEditor() {
     $('odooEditorModal')?.classList.add('hidden');
 }
 
-export function closeOdooEditor() {
+export async function closeOdooEditor() {
     if (editorSaving || isChatterBusy()) return;
     if (editor) {
         let dirty = true;
@@ -432,7 +437,13 @@ export function closeOdooEditor() {
         } catch {
             // invalid input is still unsaved input
         }
-        if (dirty && !confirm('Discard unsaved changes to this task?')) return;
+        if (dirty) {
+            const seq = editorSeq;
+            const discard = await showConfirm('Discard unsaved changes to this task?',
+                { title: 'Unsaved changes', confirmLabel: 'Discard' });
+            // The window may have been saved, closed or reused while the question was open.
+            if (!discard || seq !== editorSeq || editorSaving || isChatterBusy()) return;
+        }
     }
     hideEditor();
 }
@@ -474,7 +485,12 @@ export async function saveEditor() {
         return;
     }
     // Saving closes the window, which would lose a note that was typed but not logged.
-    if (isChatterDirty() && !confirm('Your note is not saved and will be lost. Save the task anyway?')) return;
+    if (isChatterDirty()) {
+        const seq = editorSeq;
+        const save = await showConfirm('Your note is not saved and will be lost. Save the task anyway?',
+            { title: 'Unsaved note', confirmLabel: 'Save task' });
+        if (!save || seq !== editorSeq || editorSaving || isChatterBusy()) return;
+    }
     if (Object.keys(vals).length === 0) {
         hideEditor();
         return;
@@ -518,8 +534,8 @@ export const isOdooBoardOpen = () => isOpen('odooBoardModal') || isOpen('odooEdi
 
 /** Escape closes the top window only. */
 export function handleOdooBoardEscape() {
-    if (isOpen('odooEditorModal')) closeOdooEditor();
-    else if (isOpen('odooBoardModal')) closeOdooBoard();
+    if (isOpen('odooEditorModal')) return closeOdooEditor();
+    if (isOpen('odooBoardModal')) return closeOdooBoard();
 }
 
 export function initOdooBoard() {

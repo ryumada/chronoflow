@@ -1285,4 +1285,5 @@ body.light-mode select.priority-select:has(option[value="low"]:checked) {
     white-space: pre-wrap;
     overflow-wrap: anywhere;
 }
-.alert-modal .btn-full { margin-top: 0.5rem; }
+.alert-actions { display: flex; gap: 0.5rem; width: 100%; margin-top: 0.5rem; }
+#alertModal.is-question #alertOkBtn { background: var(--accent-warning); border-color: var(--accent-warning); }

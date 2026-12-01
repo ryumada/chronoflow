@@ -376,12 +376,19 @@ const DEFAULT_ELEMENT_IDS = [
     'cloudSyncSuccessTitle', 'cloudSyncSuccessMessage',
     'cloudSyncSuccessDetail1Label', 'cloudSyncSuccessDetail1Value',
     'cloudSyncSuccessDetail2Label', 'cloudSyncSuccessDetail2Value',
-    'alertModal', 'alertTitle', 'alertMessage', 'alertIcon', 'alertOkBtn'
+    'alertModal', 'alertTitle', 'alertMessage', 'alertIcon', 'alertOkBtn', 'alertCancelBtn'
 ];
 
+/** Answers the question on screen: true confirms, false cancels. Returns its text. */
+export function answerConfirm(confirmed) {
+    const $ = id => document.getElementById(id);
+    if ($('alertModal').classList.contains('hidden')) throw new Error('No question is open');
+    const message = $('alertMessage').textContent;
+    $(confirmed ? 'alertOkBtn' : 'alertCancelBtn').click();
+    return message;
+}
+
 export const mockEnv = {
-    confirms: [],
-    confirmResult: true,
     clipboardWrites: [],
     clipboardError: null,
     createdObjectURLs: [],
@@ -405,7 +412,7 @@ function seedDefaultDOM() {
     const hiddenModals = new Set([
         'errorModal', 'confirmModal', 'manualTimeModal', 'chunkTimeModal',
         'journalModal', 'cleanupModal', 'shortcutsModal', 'settingsModal',
-        'cloudRestoreModal', 'cloudSyncSuccessModal', 'alertModal', 'activeControls', 'googleSyncConnected'
+        'cloudRestoreModal', 'cloudSyncSuccessModal', 'alertModal', 'alertCancelBtn', 'activeControls', 'googleSyncConnected'
     ]);
 
     for (const id of DEFAULT_ELEMENT_IDS) {
@@ -542,15 +549,12 @@ export function installMockEnv() {
     globalThis.webkitAudioContext = MockAudioContext;
     globalThis.FileReader = MockFileReader;
 
-    // The app uses its own dialog (dialog.js). A native alert is a regression.
+    // The app uses its own dialog (dialog.js). A native alert or confirm is a regression.
     globalThis.alert = (msg) => {
         throw new Error(`Native alert() used: ${msg}`);
     };
     globalThis.confirm = (msg) => {
-        mockEnv.confirms.push(String(msg));
-        return typeof mockEnv.confirmResult === 'function'
-            ? mockEnv.confirmResult(msg)
-            : Boolean(mockEnv.confirmResult);
+        throw new Error(`Native confirm() used: ${msg}`);
     };
 
     Object.defineProperty(globalThis, 'navigator', {
@@ -633,8 +637,6 @@ export function installMockEnv() {
 
 export function resetMockEnv({ preserveElements = false } = {}) {
     if (globalThis.localStorage) globalThis.localStorage.clear();
-    mockEnv.confirms.length = 0;
-    mockEnv.confirmResult = true;
     mockEnv.clipboardWrites.length = 0;
     mockEnv.clipboardError = null;
     mockEnv.createdObjectURLs.length = 0;

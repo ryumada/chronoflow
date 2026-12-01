@@ -1,6 +1,6 @@
 /**
  * @file dialog.test.mjs
- * @description Unit tests for the in-app message dialog, and that no source file uses alert()
+ * @description Unit tests for the in-app message dialog, and that no source file uses alert() or confirm()
  * @requires node:test, node:assert/strict, node:fs, ./helpers/mockEnv.mjs, ../src/js/dialog.js
  */
 import test from 'node:test';
@@ -10,7 +10,7 @@ import { installMockEnv, resetMockEnv } from './helpers/mockEnv.mjs';
 
 installMockEnv();
 
-const { showAlert, closeAlert } = await import('../src/js/dialog.js');
+const { showAlert, showConfirm, closeAlert } = await import('../src/js/dialog.js');
 
 const $ = id => document.getElementById(id);
 const hidden = () => $('alertModal').classList.contains('hidden');
@@ -65,9 +65,34 @@ test('focus returns to where it was, and a newer message replaces the old one', 
     assert.equal(opener.focused, true);
 });
 
-test('no source file calls the native alert()', () => {
+test('a question is true only for the confirm button, and starts on Cancel', async () => {
+    const ask = () => showConfirm('Delete it?', { confirmLabel: 'Delete' });
+
+    let answer = ask();
+    assert.equal($('alertOkBtn').textContent, 'Delete');
+    assert.equal($('alertCancelBtn').classList.contains('hidden'), false);
+    assert.equal($('alertCancelBtn').focused, true);
+    $('alertOkBtn').click();
+    assert.equal(await answer, true);
+
+    answer = ask();
+    $('alertCancelBtn').click();
+    assert.equal(await answer, false);
+
+    answer = ask();
+    key('Escape');
+    assert.equal(await answer, false);
+
+    answer = ask();
+    showAlert('something else'); // replaces the question
+    assert.equal(await answer, false);
+    assert.equal($('alertCancelBtn').classList.contains('hidden'), true);
+    closeAlert();
+});
+
+test('no source file calls the native alert() or confirm()', () => {
     const files = ['script.js', ...readdirSync('src/js').map(name => `src/js/${name}`)];
-    const offenders = files.filter(file => /(^|[^.\w])(window\.)?alert\(/m.test(
+    const offenders = files.filter(file => /(^|[^.\w])(window\.)?(alert|confirm)\(/m.test(
         readFileSync(file, 'utf8').replace(/^\s*(\/\/|\*|\/\*\*).*$/gm, '')
     ));
     assert.deepEqual(offenders, []);

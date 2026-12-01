@@ -1,7 +1,7 @@
 /**
  * @file odooChatterUI.js
  * @description Chatter section of the Odoo task edit window: read, log a note, edit own notes
- * @requires odoo, odooChatter, utils, audio
+ * @requires odoo, odooChatter, utils, audio, dialog
  */
 import { getMyPartnerId, listMessages, postNote } from './odoo.js';
 import {
@@ -10,6 +10,7 @@ import {
 } from './odooChatter.js';
 import { formatDate } from './utils.js';
 import { sounds } from './audio.js';
+import { showConfirm } from './dialog.js';
 
 const $ = (id) => document.getElementById(id);
 
@@ -227,9 +228,14 @@ export async function logNote() {
     }
 }
 
-export function startEdit(messageId) {
+export async function startEdit(messageId) {
     if (busy) return;
-    if (chat.editing && chat.editing.text !== chat.editing.original && !confirm('Discard your changes to the other note?')) return;
+    if (chat.editing && chat.editing.text !== chat.editing.original) {
+        const mine = seq;
+        const discard = await showConfirm('Discard your changes to the other note?',
+            { title: 'Unsaved note edit', confirmLabel: 'Discard' });
+        if (!discard || mine !== seq || busy) return;
+    }
 
     const message = chat.messages.find(m => m.id === messageId);
     if (!message || !canEditMessage(message, chat.partnerId).editable) return;

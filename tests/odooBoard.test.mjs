@@ -5,7 +5,7 @@
  */
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { installMockEnv, resetMockEnv, registerElement, createMockElement, mockEnv } from './helpers/mockEnv.mjs';
+import { installMockEnv, resetMockEnv, registerElement, createMockElement, mockEnv, answerConfirm } from './helpers/mockEnv.mjs';
 
 installMockEnv();
 
@@ -106,10 +106,12 @@ test.beforeEach(() => {
 });
 
 // Leave no window open or pending move behind for the next test.
-test.afterEach(() => {
-    mockEnv.confirmResult = true;
-    ui.handleOdooBoardEscape();
-    ui.handleOdooBoardEscape();
+test.afterEach(async () => {
+    for (let i = 0; i < 2; i += 1) {
+        const closing = ui.handleOdooBoardEscape();
+        if (!hidden('alertModal')) answerConfirm(true);
+        await closing;
+    }
 });
 
 const columns = () => $('odooBoardColumns').children;
@@ -155,10 +157,10 @@ test('moving back or discarding drops the move, and closing asks first', async (
     assert.equal(hidden('odooBoardPending'), true);
 
     ui.moveTask(11, 2);
-    mockEnv.confirmResult = false;
-    ui.closeOdooBoard();
+    const closing = ui.closeOdooBoard();
+    assert.match(answerConfirm(false), /Discard 1 unsaved/);
+    await closing;
     assert.equal(hidden('odooBoardModal'), false);
-    assert.match(mockEnv.confirms.at(-1), /Discard 1 unsaved/);
 
     ui.discardPending();
     assert.equal(hidden('odooBoardPending'), true);
@@ -235,7 +237,8 @@ test('editor refuses to overwrite a task changed since it was opened', async () 
 test('editor validates input, asks before discarding and closes silently when unchanged', async () => {
     await ui.openOdooEditor(11);
     ui.closeOdooEditor();
-    assert.equal(mockEnv.confirms.length, 0);
+    assert.equal(hidden('alertModal'), true);
+    assert.equal(hidden('odooEditorModal'), true);
 
     await ui.openOdooEditor(11);
     $('odooEditName').value = '';
@@ -247,8 +250,9 @@ test('editor validates input, asks before discarding and closes silently when un
     await ui.saveEditor();
     assert.match($('odooEditError').textContent, /complete deadline/);
 
-    mockEnv.confirmResult = false;
-    ui.closeOdooEditor();
+    const closing = ui.closeOdooEditor();
+    answerConfirm(false);
+    await closing;
     assert.equal(hidden('odooEditorModal'), false);
     assert.equal(writes.length, 0);
 });
@@ -353,6 +357,26 @@ test('a note changed in Odoo is not overwritten, and Cancel reloads it', async (
     assert.equal(entries()[0].children[1].textContent, 'theirs');
 });
 
+test('starting another edit asks before dropping the changed one', async () => {
+    messages = { 4: message(4), 5: message(5) };
+    await ui.openOdooEditor(11);
+    button(entries()[0], 'Edit').click();
+    type(textarea(entries()[0]), 'changed');
+
+    const kept = chatterUI.startEdit(4);
+    assert.match(answerConfirm(false), /other note/);
+    await kept;
+    assert.ok(textarea(entries()[0]));
+    assert.equal(textarea(entries()[1]), undefined);
+
+    const dropped = chatterUI.startEdit(4);
+    answerConfirm(true);
+    await dropped;
+    assert.equal(textarea(entries()[0]), undefined);
+    assert.ok(textarea(entries()[1]));
+    await chatterUI.cancelEdit();
+});
+
 test('Load older appends the next page', async () => {
     for (let id = 1; id <= 35; id += 1) messages[id] = message(id);
     await ui.openOdooEditor(11);
@@ -368,15 +392,23 @@ test('Load older appends the next page', async () => {
 test('an unsent note is not lost by closing or by saving the task', async () => {
     await ui.openOdooEditor(11);
     $('odooNoteInput').value = 'draft';
-    mockEnv.confirmResult = false;
 
-    ui.closeOdooEditor();
+    const closing = ui.closeOdooEditor();
+    answerConfirm(false);
+    await closing;
     assert.equal(hidden('odooEditorModal'), false);
 
     $('odooEditSequence').value = '1';
-    await ui.saveEditor();
+    const refused = ui.saveEditor();
+    assert.match(answerConfirm(false), /note is not saved/);
+    await refused;
     assert.equal(writes.length, 0);
-    assert.match(mockEnv.confirms.at(-1), /note is not saved/);
+
+    const accepted = ui.saveEditor();
+    answerConfirm(true);
+    await accepted;
+    assert.equal(writes.length, 1);
+    assert.equal(hidden('odooEditorModal'), true);
 });
 
 test('a refused note keeps the text and shows the Odoo message', async () => {

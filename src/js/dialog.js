@@ -1,6 +1,6 @@
 /**
  * @file dialog.js
- * @description In-app message dialog that replaces the browser's alert()
+ * @description In-app message and question dialog that replaces the browser's alert() and confirm()
  * @requires None
  */
 
@@ -16,14 +16,14 @@ const TYPES = {
 
 const $ = (id) => document.getElementById(id);
 
-let finish = null; // resolves the promise of the message on screen
+let finish = null; // resolves the promise of the dialog on screen
 let returnFocus = null;
 
-export function closeAlert() {
+export function closeAlert(confirmed = false) {
     $('alertModal')?.classList.add('hidden');
     returnFocus?.focus?.();
     returnFocus = null;
-    finish?.();
+    finish?.(confirmed === true);
     finish = null;
 }
 
@@ -34,35 +34,51 @@ function handleKey(e) {
         e.preventDefault();
         closeAlert();
     } else if (e.key === 'Tab') {
-        e.preventDefault(); // OK is the only control
-        $('alertOkBtn').focus();
+        e.preventDefault(); // focus stays on the dialog's buttons
+        const cancel = $('alertCancelBtn');
+        const toCancel = !cancel.classList.contains('hidden') && document.activeElement !== cancel;
+        $(toCancel ? 'alertCancelBtn' : 'alertOkBtn').focus();
     }
 }
 
-/**
- * Shows a message and resolves when it is dismissed. Does not block: code after the call
- * keeps running. A newer message replaces the one on screen.
- */
-export function showAlert(message, { type = 'info', title } = {}) {
+/** A newer dialog replaces the one on screen, which then counts as cancelled. */
+function open(message, { type, title, confirmLabel = 'OK', cancelLabel = null }) {
     const modal = $('alertModal');
-    if (!modal) {
-        console.warn(message);
-        return Promise.resolve();
-    }
     const style = TYPES[type] || TYPES.info;
 
-    finish?.();
+    finish?.(false);
     if (modal.classList.contains('hidden')) returnFocus = document.activeElement;
     $('alertTitle').textContent = title || style.title;
     $('alertMessage').textContent = message;
     $('alertIcon').innerHTML = style.icon;
-    modal.className = `modal-overlay is-${type}`;
+    modal.className = `modal-overlay is-${type}${cancelLabel ? ' is-question' : ''}`;
 
     const ok = $('alertOkBtn');
-    ok.onclick = closeAlert;
-    modal.onclick = (e) => { if (e.target === modal) closeAlert(); };
+    ok.textContent = confirmLabel;
+    ok.onclick = () => closeAlert(true);
+    const cancel = $('alertCancelBtn');
+    cancel.textContent = cancelLabel || '';
+    cancel.classList.toggle('hidden', !cancelLabel);
+    cancel.onclick = () => closeAlert(false);
+    modal.onclick = (e) => { if (e.target === modal) closeAlert(false); };
     modal.onkeydown = handleKey;
-    ok.focus();
+    // A question starts on Cancel, so a stray Enter cannot delete or discard anything.
+    (cancelLabel ? cancel : ok).focus();
 
     return new Promise(resolve => { finish = resolve; });
+}
+
+/** Shows a message and resolves when it is dismissed. Does not block the code after the call. */
+export function showAlert(message, { type = 'info', title } = {}) {
+    if (!$('alertModal')) {
+        console.warn(message);
+        return Promise.resolve();
+    }
+    return open(message, { type, title });
+}
+
+/** Asks a question. Resolves true only for the confirm button. */
+export function showConfirm(message, { title = 'Are you sure?', confirmLabel = 'OK' } = {}) {
+    if (!$('alertModal')) return Promise.resolve(false);
+    return open(message, { type: 'warning', title, confirmLabel, cancelLabel: 'Cancel' });
 }
