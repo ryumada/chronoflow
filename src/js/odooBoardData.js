@@ -39,7 +39,7 @@ const sameIds = (a, b) => {
 
 /**
  * Only the fields that changed, in Odoo write format. `edited` may hold
- * name, stageId, deadline, tagIds, userIds and sequence. The description is never written.
+ * name, stageId, deadline, tagIds, userIds, sequence and priority. The description is never written.
  */
 export function diffTask(original, edited) {
     const vals = {};
@@ -60,6 +60,9 @@ export function diffTask(original, edited) {
     }
     if (edited.userIds !== undefined && !sameIds(edited.userIds, original.user_ids)) {
         vals.user_ids = [[6, 0, [...edited.userIds]]];
+    }
+    if (edited.priority !== undefined && edited.priority !== (original.priority || '0')) {
+        vals.priority = edited.priority;
     }
     if (edited.sequence !== undefined) {
         const text = String(edited.sequence).trim();

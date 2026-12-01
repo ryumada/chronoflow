@@ -179,7 +179,8 @@ Once connected, click the **Odoo task board** button in the header and choose a 
 
 **Edit a task**
 - Click a card, or choose **Edit Odoo task** in the menu of a linked ChronoFlow task.
-- You can change the name, stage, deadline, tags, assignees and sequence, then click **Save**. Only the fields you changed are written.
+- You can change the name, stage, priority, deadline, tags, assignees and sequence, then click **Save**. Only the fields you changed are written.
+- The **★ Priority** toggle switches priority on or off. If your Odoo has extra levels such as **Very High**, a task keeps its level while the toggle stays on; turning it off and saving removes it, and turning it on again later sets the normal high priority.
 - The description is **read-only** and shown as plain text, without images or formatting. Use **Open in Odoo** to edit it.
 - Renaming an Odoo task updates the link label in ChronoFlow. Your ChronoFlow title, which is the timesheet description, stays the same.
 - Only existing tags can be selected.

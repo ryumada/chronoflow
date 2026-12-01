@@ -381,6 +381,7 @@ function fillChecklist(listId, filterId, records, selected) {
 function fillEditor(stages, tags, users) {
     const { task } = editor;
     $('odooEditName').value = task.name;
+    $('odooEditPriority').checked = task.priority > '0';
     $('odooEditDeadline').value = task.date_deadline || '';
     $('odooEditSequence').value = String(task.sequence);
     fillStages(stages);
@@ -390,6 +391,12 @@ function fillEditor(stages, tags, users) {
     // Odoo HTML is never rendered here, only its text.
     $('odooEditDescription').textContent = htmlToText(task.description) || 'No description.';
     $('odooEditOpenLink').href = `${getOdooConfig().url}/web#id=${task.id}&model=project.task&view_type=form`;
+}
+
+// Some Odoo modules add higher levels: a toggle left on keeps the task's own level.
+function priorityFromToggle() {
+    if (!$('odooEditPriority').checked) return '0';
+    return editor.task.priority > '0' ? editor.task.priority : '1';
 }
 
 /** The changed fields, or throws with a message for the user. */
@@ -404,7 +411,8 @@ function editorChanges() {
         deadline: $('odooEditDeadline').value,
         tagIds: [...editor.tagIds],
         userIds: [...editor.userIds],
-        sequence: $('odooEditSequence').value
+        sequence: $('odooEditSequence').value,
+        priority: priorityFromToggle()
     });
 }
 

@@ -19,7 +19,7 @@ const IDS = [
     'odooBoardBtn', 'odooBoardModal', 'odooBoardProject', 'odooBoardMine', 'odooBoardNotice',
     'odooBoardColumns', 'odooBoardPending', 'odooBoardPendingText', 'odooBoardSaveBtn',
     'odooEditorModal', 'odooEditorForm', 'odooEditError', 'odooEditSaveBtn', 'odooEditName',
-    'odooEditStages', 'odooEditDeadline', 'odooEditSequence', 'odooEditTagFilter', 'odooEditTags',
+    'odooEditStages', 'odooEditPriority', 'odooEditDeadline', 'odooEditSequence', 'odooEditTagFilter', 'odooEditTags',
     'odooEditUserFilter', 'odooEditUsers', 'odooEditDescription', 'odooEditOpenLink',
     'odooNoteInput', 'odooNoteBtn', 'odooChatterStatus', 'odooChatterList', 'odooChatterMoreBtn'
 ];
@@ -391,4 +391,22 @@ test('a refused note keeps the text and shows the Odoo message', async () => {
 
     assert.equal($('odooNoteInput').value, 'draft');
     assert.match($('odooChatterStatus').textContent, /sender email/);
+});
+
+test('priority toggle writes only when it changes and keeps higher levels', async () => {
+    const saveWith = async (priority, checked) => {
+        writes.length = 0;
+        odooTasks[11] = record(11, { priority });
+        await ui.openOdooEditor(11);
+        assert.equal($('odooEditPriority').checked, priority > '0');
+        $('odooEditPriority').checked = checked;
+        await ui.saveEditor();
+        return writes.map(([, vals]) => vals);
+    };
+
+    assert.deepEqual(await saveWith('0', true), [{ priority: '1' }]);
+    assert.deepEqual(await saveWith('1', false), [{ priority: '0' }]);
+    assert.deepEqual(await saveWith('3', true), []);
+    assert.deepEqual(await saveWith('3', false), [{ priority: '0' }]);
+    assert.deepEqual(await saveWith('0', false), []);
 });
