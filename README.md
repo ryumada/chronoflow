@@ -156,6 +156,8 @@ Do not add `Access-Control-Allow-Credentials`. ChronoFlow never sends Odoo cooki
 3. In History, choose Day, Week/Sprint, Month or Year, then click the **Sync to Odoo** button.
 4. Review the lines and click **Push**.
 
+**Link several tasks at once:** in the review window, tick the entries marked **Not linked** that belong to the same Odoo task, then click **Link selected...** and choose an existing task or create a new one. Repeat for the next group. A task worked on several days is ticked as one.
+
 How lines are built:
 - The sync covers the tasks shown in History. Each shown task syncs **all** its days, including days outside the selected period.
 - One timesheet line per task per day (your browser's timezone). The description is the task title; journals are never sent.

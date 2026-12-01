@@ -24,7 +24,8 @@ const IDS = [
     'odooCreateToggleBtn', 'odooCreateForm', 'odooNewTaskName', 'odooNewTaskProject',
     'odooCreateTaskBtn', 'odooCreateError',
     'odooSyncModal', 'odooSyncRange', 'odooSyncRows', 'odooSyncSummary', 'odooPushBtn',
-    'closeOdooSyncBtn', 'cancelOdooSyncBtn'
+    'closeOdooSyncBtn', 'cancelOdooSyncBtn',
+    'odooBulkBar', 'odooBulkAll', 'odooBulkCount', 'odooBulkLinkBtn'
 ];
 const $ = id => document.getElementById(id);
 
@@ -163,4 +164,109 @@ test('a failed task creation shows the Odoo error and links nothing', async () =
 
     assert.match($('odooCreateError').textContent, /not allowed/);
     assert.equal(state.history[0].odoo, undefined);
+});
+
+const boxes = (node = $('odooSyncRows')) =>
+    node.children.flatMap(c => (c.tagName === 'INPUT' && c.type === 'checkbox' ? [c] : boxes(c)));
+const tick = (box, on = true) => { box.checked = on; box.onchange(); };
+const settle = () => new Promise(resolve => setTimeout(resolve, 10));
+const plainTask = (id, ...days) => ({
+    id,
+    title: id,
+    timeLog: days.map(d => ({ start: new Date(2026, 10, d, 9).toISOString(), end: new Date(2026, 10, d, 10).toISOString() }))
+});
+const inWeek = () => {
+    document.querySelector('.tab-btn.active').classList.remove('active');
+    document.querySelector('[data-view="week"]').classList.add('active');
+};
+const linkTo = async (name) => {
+    ui.linkSelected();
+    await ui.runSearch();
+    $('odooPickerResults').children.find(o => o.children[0].textContent === name).click();
+    await settle();
+};
+const odooTasks = [{ id: 10, name: 'A', project_id: [1, 'P'] }, { id: 20, name: 'B', project_id: [1, 'P'] }];
+
+test('ticked tasks are linked as a group, then the rest as another group', async () => {
+    state.history = ['t1', 't2', 't3', 't4'].map(id => plainTask(id, 24));
+    inWeek();
+    mockOdoo(call => (call.method === 'search_read' && call.model === 'project.task' ? odooTasks : []));
+    await ui.openOdooSync();
+    assert.equal($('odooBulkBar').classList.contains('hidden'), false);
+    assert.equal($('odooBulkLinkBtn').disabled, true);
+
+    tick(boxes()[0]);
+    tick(boxes()[2]);
+    assert.equal($('odooBulkCount').textContent, '2 of 4 task(s) selected');
+    await linkTo('A');
+
+    assert.deepEqual(state.history.map(t => t.odoo?.taskId), [10, undefined, 10, undefined]);
+    assert.equal(boxes().length, 2);
+    assert.equal($('odooBulkCount').textContent, '0 of 2 task(s) selected');
+
+    $('odooBulkAll').checked = true;
+    boxes().forEach(box => tick(box));
+    await linkTo('B');
+
+    assert.deepEqual(state.history.map(t => t.odoo.taskId), [10, 20, 10, 20]);
+    assert.equal($('odooBulkBar').classList.contains('hidden'), true);
+});
+
+test('a task with two days is one selection', async () => {
+    state.history = [plainTask('two', 23, 24), plainTask('one', 24)];
+    inWeek();
+    mockOdoo(() => []);
+    await ui.openOdooSync();
+
+    assert.equal(boxes().length, 3);
+    tick(boxes()[0]); // the 23rd belongs to "two"
+
+    assert.deepEqual(boxes().map(b => b.checked), [true, true, false]);
+    assert.equal($('odooBulkCount').textContent, '1 of 2 task(s) selected');
+});
+
+test('a new Odoo task can be created for the whole group, once, with a name you type', async () => {
+    state.history = [plainTask('t1', 24), plainTask('t2', 24)];
+    const calls = mockOdoo(call => {
+        if (call.model === 'project.project') return [{ id: 4, name: 'Proj' }];
+        return call.method === 'create' ? [31] : [];
+    });
+    await ui.openOdooSync();
+    boxes().forEach(box => tick(box));
+
+    ui.linkSelected();
+    assert.match($('odooPickerTitle').textContent, /2 ChronoFlow tasks/);
+    assert.equal($('odooPickerUnlinkBtn').classList.contains('hidden'), true);
+    await ui.showCreateForm();
+    assert.equal($('odooNewTaskName').value, '');
+    $('odooNewTaskName').value = 'Shared';
+    $('odooNewTaskProject').value = '4';
+    await ui.handleCreateTask();
+    await settle();
+
+    assert.equal(calls.filter(c => c.method === 'create').length, 1);
+    assert.deepEqual(state.history.map(t => t.odoo.label), ['Proj / Shared', 'Proj / Shared']);
+});
+
+test('nothing can be linked while a push is running', async () => {
+    state.history = [doneTask(linked()), plainTask('loose', 24)];
+    let release;
+    const gate = new Promise(resolve => { release = resolve; });
+    mockEnv.fetchHandler = async (url, options) => {
+        const method = JSON.parse(options.body).params.args[4];
+        if (method === 'create') await gate;
+        return { ok: true, status: 200, json: async () => ({ result: method === 'create' ? [7] : [] }) };
+    };
+    await ui.openOdooSync();
+    tick(boxes()[0]);
+    $('odooPickerModal').classList.add('hidden');
+
+    const push = ui.pushPlan();
+    ui.linkSelected();
+
+    assert.equal($('odooPickerModal').classList.contains('hidden'), true);
+    assert.equal($('odooBulkLinkBtn').disabled, true);
+    release();
+    await push;
+    assert.equal($('odooBulkLinkBtn').disabled, false);
 });

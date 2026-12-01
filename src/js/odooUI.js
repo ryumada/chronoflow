@@ -119,7 +119,7 @@ function handleDisconnect() {
 
 /* ---------- Task picker ---------- */
 
-let pickerTaskId = null;
+let pickerTaskIds = []; // ChronoFlow tasks that will share the chosen Odoo task
 let pickerOnLinked = null;
 let searchTimer = null;
 let searchSeq = 0;
@@ -127,17 +127,20 @@ let pickerSeq = 0; // changes on every open and close, to spot stale responses
 let projectNames = new Map();
 let creating = false;
 
-export function openOdooPicker(taskId, onLinked = null) {
-    const task = findTask(taskId);
-    if (!task || !getOdooConfig()) return;
+/** Opens the picker for one ChronoFlow task id, or for several that get the same Odoo task. */
+export function openOdooPicker(taskIds, onLinked = null) {
+    const tasks = [].concat(taskIds).map(findTask).filter(Boolean);
+    if (tasks.length === 0 || !getOdooConfig()) return;
+    const [task] = tasks;
+    const single = tasks.length === 1;
 
-    $(`menu-${taskId}`)?.classList.remove('show');
-    pickerTaskId = taskId;
+    tasks.forEach(t => $(`menu-${t.id}`)?.classList.remove('show'));
+    pickerTaskIds = tasks.map(t => t.id);
     pickerOnLinked = onLinked;
-    $('odooPickerTitle').textContent = `Link Odoo task: ${task.title}`;
+    $('odooPickerTitle').textContent = `Link Odoo task: ${single ? task.title : `${tasks.length} ChronoFlow tasks`}`;
     $('odooPickerSearch').value = '';
     $('odooPickerMine').checked = true;
-    const isLinked = task.odoo?.taskId && task.odoo.server === getServerFingerprint();
+    const isLinked = single && task.odoo?.taskId && task.odoo.server === getServerFingerprint();
     $('odooPickerUnlinkBtn').classList.toggle('hidden', !isLinked);
     pickerSeq += 1;
     $('odooCreateForm').classList.add('hidden');
@@ -153,7 +156,7 @@ export function closeOdooPicker() {
     searchSeq += 1; // drop any in-flight response
     pickerSeq += 1;
     $('odooPickerModal')?.classList.add('hidden');
-    pickerTaskId = null;
+    pickerTaskIds = [];
     pickerOnLinked = null;
 }
 
@@ -193,15 +196,18 @@ export async function runSearch() {
     }
 }
 
+/** True when at least one task was linked. */
+const linkAll = (taskIds, link) => taskIds.map(id => linkOdooTask(id, link)).some(Boolean);
+
 function selectOdooTask(link) {
-    const taskId = pickerTaskId;
+    const taskIds = pickerTaskIds;
     const onLinked = pickerOnLinked;
     closeOdooPicker();
-    if (linkOdooTask(taskId, link) && onLinked) onLinked();
+    if (linkAll(taskIds, link) && onLinked) onLinked();
 }
 
 function handleUnlink() {
-    const taskId = pickerTaskId;
+    const [taskId] = pickerTaskIds;
     const onLinked = pickerOnLinked;
     closeOdooPicker();
     if (unlinkOdooTask(taskId) && onLinked) onLinked();
@@ -210,14 +216,15 @@ function handleUnlink() {
 /* ---------- Create task ---------- */
 
 export async function showCreateForm() {
-    const task = findTask(pickerTaskId);
+    const task = findTask(pickerTaskIds[0]);
     if (!task) return;
 
     const seq = pickerSeq;
     const select = $('odooNewTaskProject');
     $('odooCreateToggleBtn').classList.add('hidden');
     $('odooCreateForm').classList.remove('hidden');
-    $('odooNewTaskName').value = task.title;
+    // A group has no single title to borrow: let the user name the new task.
+    $('odooNewTaskName').value = pickerTaskIds.length === 1 ? task.title : '';
     $('odooCreateError').textContent = '';
     $('odooCreateTaskBtn').disabled = true;
     projectNames = new Map();
@@ -262,7 +269,7 @@ export async function handleCreateTask() {
 
     // Captured now: the picker may be closed or reused while Odoo answers.
     const seq = pickerSeq;
-    const chronoTaskId = pickerTaskId;
+    const chronoTaskIds = pickerTaskIds;
     const onLinked = pickerOnLinked;
     const projectId = Number(projectValue);
 
@@ -271,7 +278,7 @@ export async function handleCreateTask() {
     $('odooCreateError').textContent = '';
     try {
         const taskId = await createTask({ name, projectId });
-        const linked = linkOdooTask(chronoTaskId, { projectId, taskId, label: `${projectName} / ${name}` });
+        const linked = linkAll(chronoTaskIds, { projectId, taskId, label: `${projectName} / ${name}` });
         if (seq === pickerSeq) closeOdooPicker();
         sounds.playSuccess();
         if (linked && onLinked) onLinked();
@@ -291,6 +298,8 @@ let syncTasks = new Map();
 let statusCells = new Map();
 let pushing = false;
 let loadSeq = 0;
+let selected = new Set(); // unlinked ChronoFlow task ids ticked for bulk linking
+let selectBoxes = new Map(); // ChronoFlow task id -> its checkboxes (one per day)
 
 export async function openOdooSync() {
     // Rebuilding the plan while lines are being written would create duplicates.
@@ -298,6 +307,7 @@ export async function openOdooSync() {
 
     $('odooSyncRange').textContent = $('historyRangeLabel').textContent;
     $('odooSyncModal').classList.remove('hidden');
+    selected = new Set();
     await loadPlan();
 }
 
@@ -308,11 +318,14 @@ export function closeOdooSync() {
 }
 
 async function loadPlan() {
+    // A new plan during a push would offer lines that are still being written.
+    if (pushing) return;
     const seq = ++loadSeq;
     const list = $('odooSyncRows');
     syncRows = [];
     list.innerHTML = '';
     list.appendChild(el('p', 'odoo-note', 'Checking Odoo...'));
+    $('odooBulkBar').classList.add('hidden');
     $('odooSyncSummary').textContent = '';
     $('odooPushBtn').disabled = true;
 
@@ -335,6 +348,9 @@ function renderPlan() {
     const list = $('odooSyncRows');
     list.innerHTML = '';
     statusCells = new Map();
+    selectBoxes = new Map();
+    const unlinkedIds = new Set(syncRows.filter(r => r.op === 'unlinked').map(r => r.taskId));
+    selected = new Set([...selected].filter(id => unlinkedIds.has(id)));
 
     if (syncRows.length === 0) {
         list.appendChild(el('p', 'odoo-note', 'Nothing to sync in this period.'));
@@ -351,7 +367,9 @@ function renderPlan() {
     }
 
     const actionable = syncRows.filter(r => r.op !== 'skip' && r.op !== 'unlinked').length;
-    const unlinked = new Set(syncRows.filter(r => r.op === 'unlinked').map(r => r.taskId)).size;
+    const unlinked = unlinkedIds.size;
+    $('odooBulkBar').classList.toggle('hidden', unlinked === 0);
+    updateBulkBar();
     $('odooSyncSummary').textContent =
         `${actionable} line(s) to review` + (unlinked ? `, ${unlinked} task(s) not linked` : '');
     $('odooPushBtn').disabled = actionable === 0;
@@ -362,7 +380,8 @@ function renderRow(row) {
     const node = el('div', `odoo-row is-${row.op}`);
 
     const info = el('div', 'odoo-row-info');
-    info.appendChild(el('span', 'odoo-row-title', row.name));
+    const title = el('span', 'odoo-row-title', row.name);
+    info.appendChild(row.op === 'unlinked' ? selectableTitle(row.taskId, title) : title);
     if (row.op !== 'unlinked') info.appendChild(el('span', 'odoo-row-label', task.odoo.label));
     node.appendChild(info);
 
@@ -373,7 +392,9 @@ function renderRow(row) {
     if (row.op === 'unlinked') {
         const link = el('button', 'btn btn-outline btn-sm', 'Link...');
         link.type = 'button';
-        link.onclick = () => openOdooPicker(row.taskId, loadPlan);
+        link.onclick = () => {
+            if (!pushing) openOdooPicker(row.taskId, loadPlan);
+        };
         action.appendChild(link);
     } else if (row.op === 'unlink') {
         const label = el('label', 'odoo-check');
@@ -406,12 +427,57 @@ function renderRow(row) {
     return node;
 }
 
+/* Bulk linking */
+
+function selectableTitle(taskId, title) {
+    const label = el('label', 'odoo-check');
+    const box = el('input');
+    box.type = 'checkbox';
+    box.checked = selected.has(taskId);
+    box.disabled = pushing;
+    box.setAttribute('aria-label', 'Select for bulk linking');
+    box.onchange = () => setSelected([taskId], box.checked);
+    label.appendChild(box);
+    label.appendChild(title);
+
+    if (!selectBoxes.has(taskId)) selectBoxes.set(taskId, []);
+    selectBoxes.get(taskId).push(box);
+    return label;
+}
+
+/** Selection is per task, so every day row of a task follows. */
+function setSelected(taskIds, on) {
+    for (const id of taskIds) {
+        if (on) selected.add(id);
+        else selected.delete(id);
+        (selectBoxes.get(id) || []).forEach(box => { box.checked = on; });
+    }
+    updateBulkBar();
+}
+
+function updateBulkBar() {
+    const total = selectBoxes.size;
+    $('odooBulkCount').textContent = `${selected.size} of ${total} task(s) selected`;
+    $('odooBulkAll').checked = total > 0 && selected.size === total;
+    $('odooBulkLinkBtn').disabled = pushing || selected.size === 0;
+}
+
+function selectAll() {
+    setSelected([...selectBoxes.keys()], $('odooBulkAll').checked);
+}
+
+export function linkSelected() {
+    if (pushing || selected.size === 0) return;
+    openOdooPicker([...selected], loadPlan);
+}
+
 export async function pushPlan() {
     if (pushing) return;
     pushing = true;
     $('odooPushBtn').disabled = true;
     $('closeOdooSyncBtn').disabled = true;
     $('cancelOdooSyncBtn').disabled = true;
+    updateBulkBar();
 
     let ok = 0;
     let failed = 0;
@@ -432,6 +498,7 @@ export async function pushPlan() {
         pushing = false;
         $('closeOdooSyncBtn').disabled = false;
         $('cancelOdooSyncBtn').disabled = false;
+        updateBulkBar();
     }
 
     if (ok + failed === 0) {
@@ -476,6 +543,8 @@ export function initOdooUI() {
     on('odooPushBtn', 'click', pushPlan);
     on('closeOdooSyncBtn', 'click', closeOdooSync);
     on('cancelOdooSyncBtn', 'click', closeOdooSync);
+    on('odooBulkAll', 'change', selectAll);
+    on('odooBulkLinkBtn', 'click', linkSelected);
     onBackdrop('odooSyncModal', closeOdooSync);
 
     showConnectedButtons();

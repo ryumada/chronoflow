@@ -603,6 +603,14 @@
                 </button>
             </div>
             <div class="modal-body">
+                <div id="odooBulkBar" class="odoo-bulk-bar hidden">
+                    <label class="odoo-check">
+                        <input type="checkbox" id="odooBulkAll">
+                        <span>Select all not linked</span>
+                    </label>
+                    <span id="odooBulkCount" class="odoo-subtitle" role="status"></span>
+                    <button type="button" id="odooBulkLinkBtn" class="btn btn-outline btn-sm">Link selected...</button>
+                </div>
                 <div id="odooSyncRows" class="odoo-rows"></div>
             </div>
             <div class="odoo-sync-footer">
